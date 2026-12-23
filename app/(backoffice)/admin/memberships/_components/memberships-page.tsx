@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group"
 import { useApi } from "@/hooks/use-api"
-import { getCatalogueRules, updateCatalogueRules, updateMembershipPlan } from "@/lib/api/admin-products"
+import { createMembershipPlan, getCatalogueRules, updateCatalogueRules, updateMembershipPlan } from "@/lib/api/admin-products"
 import { errorMessage } from "@/lib/api/errors"
 import { listMembershipPlans } from "@/lib/api/catalogue"
 import type { CatalogueRules, MembershipPlan } from "@/lib/types"
@@ -33,6 +33,7 @@ export function MembershipsPage() {
       <QueryState data={plans.data} loading={plans.loading} error={plans.error} onRetry={plans.reload}>
         {(rows) => (
           <div className="grid gap-4 lg:grid-cols-2">
+            <CreatePlan onCreated={plans.reload} />
             {rows.map((plan) => (
               <PlanEditor key={plan.id} plan={plan} />
             ))}
@@ -86,6 +87,57 @@ function Discount({ rules, onSaved }: { rules: CatalogueRules; onSaved: () => vo
           </InputGroupAddon>
         </InputGroup>
       </LabelledField>
+    </AdminSection>
+  )
+}
+
+function CreatePlan({ onCreated }: { onCreated: () => void }) {
+  const [name, setName] = useState("")
+  const [planType, setPlanType] = useState("playcare")
+  const [weekly, setWeekly] = useState("")
+  const [visits, setVisits] = useState("1")
+  const [setup, setSetup] = useState("")
+  const [pending, setPending] = useState(false)
+
+  async function save() {
+    setPending(true)
+    try {
+      await createMembershipPlan({ name, planType, weeklyPrice: weekly, visitsPerWeek: Number(visits), setupFee: setup })
+      toast.success("Membership plan created")
+      onCreated()
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <AdminSection
+      title="Add a plan"
+      footer={
+        <Button disabled={pending} onClick={() => void save()}>
+          Create plan
+        </Button>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <LabelledField id="new-plan-name" label="Name">
+          <Input id="new-plan-name" value={name} onChange={(event) => setName(event.target.value)} />
+        </LabelledField>
+        <LabelledField id="new-plan-type" label="Plan type">
+          <Input id="new-plan-type" value={planType} onChange={(event) => setPlanType(event.target.value)} />
+        </LabelledField>
+        <LabelledField id="new-plan-weekly" label="Weekly price">
+          <MoneyInput id="new-plan-weekly" value={weekly} onChange={setWeekly} className="w-full" />
+        </LabelledField>
+        <LabelledField id="new-plan-visits" label="Visits per week">
+          <Input id="new-plan-visits" inputMode="numeric" value={visits} onChange={(event) => setVisits(event.target.value)} />
+        </LabelledField>
+        <LabelledField id="new-plan-setup" label="Setup fee">
+          <MoneyInput id="new-plan-setup" value={setup} onChange={setSetup} className="w-full" />
+        </LabelledField>
+      </div>
     </AdminSection>
   )
 }

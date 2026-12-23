@@ -1,9 +1,11 @@
 import Link from "next/link"
+import { notFound } from "next/navigation"
 
 import { Logo } from "@/components/shared/logo"
 import { Badge } from "@/components/ui/badge"
 
 export default function DevLayout({ children }: { children: React.ReactNode }) {
+  if (process.env.NODE_ENV === "production") notFound()
   return (
     <div className="flex min-h-svh flex-col">
       <header className="border-b">

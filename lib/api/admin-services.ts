@@ -20,6 +20,23 @@ export function updateSite(siteId: Id, input: SiteInput) {
   return apiSend<{ id: Id }>(`/api/v1/admin/sites/${siteId}`, "PATCH", parseInput(siteSchema, input))
 }
 
+export function createSite(input: SiteInput) {
+  return apiSend<{ id: Id }>("/api/v1/admin/sites", "POST", parseInput(siteSchema, input))
+}
+
+export function createService(input: {
+  name: string
+  shortDescription: string
+  serviceLine: string
+  flow: "instant" | "request"
+  paymentMode: "full" | "deposit"
+  calendarName: string
+  priceCents: number
+  durationMinutes: number
+}) {
+  return apiSend<{ id: Id }>("/api/v1/admin/services", "POST", input)
+}
+
 export function updateCategoryContent(categoryId: Id, input: CategoryContentInput) {
   return apiSend<{ id: Id }>(`/api/v1/admin/services/${categoryId}/content`, "PATCH", parseInput(categoryContentSchema, input))
 }
@@ -38,4 +55,16 @@ export function updateWeightBand(categoryId: Id, bandId: Id, input: WeightBandIn
 
 export function updateAddOn(addOnId: Id, input: AddOnInput) {
   return apiSend<{ id: Id }>(`/api/v1/admin/add-ons/${addOnId}`, "PATCH", parseInput(addOnSchema, input))
+}
+
+export function createAddOn(input: AddOnInput & { groupName: string }) {
+  const parsed = parseInput(addOnSchema, input)
+  return apiSend<{ id: Id }>("/api/v1/admin/add-ons", "POST", {
+    name: parsed.name,
+    groupName: input.groupName,
+    priceCents: parsed.price,
+    isFromPrice: parsed.isFromPrice,
+    paymentTiming: parsed.paymentTiming,
+    categoryIds: parsed.categoryIds,
+  })
 }

@@ -161,6 +161,7 @@ function ChargeForm({ client, onCharged }: { client: CustomChargeClient; onCharg
     setFailure(undefined)
     try {
       const result = await chargeCustomAmount({ clientId: client.id, siteId: chosenSite, amount: dollars, reason }, choice)
+      if (result.outcome === "requires_checkout") return
       if (result.outcome === "requires_action") {
         setChallenge({ id: result.challengeId, amountCents: result.amountCents })
         return

@@ -6,7 +6,9 @@ import { useEffect, type ReactNode } from "react"
 import { Forbidden } from "@/components/layout/forbidden"
 import { Spinner } from "@/components/ui/spinner"
 import { useSession } from "@/hooks/use-session"
+import { refreshSessionFromServer } from "@/lib/api/auth"
 import { homeForRole, SIGN_IN_PATH, withNext } from "@/lib/navigation"
+import { writeSession } from "@/lib/session"
 import type { Session } from "@/lib/types"
 
 type RequireSessionProps = {
@@ -24,6 +26,13 @@ export function RequireSession({ allow, children }: RequireSessionProps) {
   useEffect(() => {
     if (signedOut) router.replace(withNext(SIGN_IN_PATH, pathname))
   }, [signedOut, pathname, router])
+
+  useEffect(() => {
+    if (!ready || !session) return
+    void refreshSessionFromServer()
+      .then((next) => writeSession({ ...session, ...next, activeSiteId: session.activeSiteId ?? next.activeSiteId }))
+      .catch(() => undefined)
+  }, [ready, session?.userId])
 
   if (!ready || !session) {
     return (

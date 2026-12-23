@@ -15,6 +15,7 @@ import {
   GiftIcon,
   HandCoinsIcon,
   HistoryIcon,
+  BellIcon,
   InboxIcon,
   LayoutDashboardIcon,
   MapPinIcon,
@@ -80,6 +81,7 @@ export const ACCOUNT_NAV: NavItem[] = [
   { title: "Wallet", href: "/account/wallet", icon: WalletIcon },
   { title: "Payment methods", href: "/account/payment-methods", icon: CreditCardIcon },
   { title: "Receipts", href: "/account/receipts", icon: ReceiptIcon },
+  { title: "Notifications", href: "/account/notifications", icon: BellIcon },
   { title: "Profile", href: "/account/profile", icon: UserIcon },
 ]
 
@@ -88,6 +90,7 @@ const BACKOFFICE_NAV: NavGroup[] = [
     title: "Operations",
     items: [
       { title: "Today", href: "/staff/today", icon: CalendarCheckIcon, capability: "bookings.view" },
+      { title: "Notifications", href: "/staff/notifications", icon: BellIcon },
       { title: "Bookings", href: "/staff/bookings", icon: CalendarDaysIcon, capability: "bookings.view" },
       { title: "Requests", href: "/staff/requests", icon: InboxIcon, capability: "bookings.confirm" },
       { title: "Grooming", href: "/staff/grooming", icon: ScissorsIcon, capability: "grooming.view" },

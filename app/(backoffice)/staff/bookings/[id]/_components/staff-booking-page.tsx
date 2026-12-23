@@ -42,11 +42,11 @@ export function StaffBookingPage({ bookingId }: { bookingId: string }) {
   const [linkPath, setLinkPath] = useState<string>()
   const allow = (capability: Capability) => can(session?.role, capability)
 
-  async function run(action: () => Promise<unknown>, message: string) {
+  async function run(action: () => Promise<string | void>, message?: string) {
     setPending(true)
     try {
-      await action()
-      toast.success(message)
+      const result = await action()
+      toast.success(typeof result === "string" ? result : (message ?? "Updated"))
       booking.reload()
     } catch (error) {
       toast.error(errorMessage(error))
@@ -73,16 +73,35 @@ export function StaffBookingPage({ bookingId }: { bookingId: string }) {
           <div className="flex flex-wrap gap-2">
             {detail.status === "requested" && allow("bookings.confirm") ? (
               <>
-                <Button disabled={pending} onClick={() => void run(() => confirmStaffBooking(detail.id), "Confirmed. Client notified.")}>
+                <Button
+                  disabled={pending}
+                  onClick={() =>
+                    void run(async () => {
+                      const result = await confirmStaffBooking(detail.id)
+                      return result.emailStatus === "accepted" ? "Confirmed. Client emailed." : "Confirmed. In-app notice recorded; email was not sent."
+                    })
+                  }
+                >
                   Confirm
                 </Button>
-                <Button variant="outline" disabled={pending} onClick={() => void run(() => declineStaffBooking(detail.id), "Request declined. The deposit was kept.")}>
+                <Button
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() =>
+                    void run(async () => {
+                      const result = await declineStaffBooking(detail.id)
+                      return result.walletRestoredCents ? "Request declined. Wallet credit was restored." : "Request declined. No card payment had been taken."
+                    })
+                  }
+                >
                   Decline
                 </Button>
               </>
             ) : null}
             {detail.nextStatus && allow("bookings.check_in") ? (
-              <Button disabled={pending} onClick={() => void run(() => advanceStaffBooking(detail.id), STEP_LABEL[detail.nextStatus!] ?? "Updated")}>
+              <Button disabled={pending} onClick={() => void run(async () => {
+                await advanceStaffBooking(detail.id)
+              }, STEP_LABEL[detail.nextStatus!] ?? "Updated")}>
                 {STEP_LABEL[detail.nextStatus]}
               </Button>
             ) : null}
@@ -98,7 +117,8 @@ export function StaffBookingPage({ bookingId }: { bookingId: string }) {
                     void run(async () => {
                       const result = await sendStaffPaymentLink(detail.id)
                       setLinkPath(result.path)
-                    }, "Payment link ready")
+                      return result.emailStatus === "accepted" ? "Payment link emailed to the client." : "Payment link recorded. Email was not sent."
+                    })
                   }
                 >
                   Send payment link
@@ -213,7 +233,9 @@ export function StaffBookingPage({ bookingId }: { bookingId: string }) {
                       disabled={pending || !extraId}
                       onClick={() =>
                         extraId
-                          ? void run(() => addStaffExtra(detail.id, extraId), "Extra added to the balance")
+                          ? void run(async () => {
+                              await addStaffExtra(detail.id, extraId)
+                            }, "Extra added to the balance")
                           : undefined
                       }
                     >

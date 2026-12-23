@@ -1,5 +1,6 @@
 import type { Role, Session } from "@/lib/types"
 import { roleCapabilityOverride, type StaffRole } from "@/lib/role-access"
+import { readSession } from "@/lib/session"
 
 export type Capability =
   | "bookings.view"
@@ -82,6 +83,10 @@ const ROLE_CAPABILITIES: Record<Exclude<Role, "client">, Capability[]> = {
 
 export function can(role: Role | null | undefined, capability: Capability) {
   if (!role || role === "client") return false
+  const session = readSession()
+  if (session?.role === role && Array.isArray(session.capabilities)) {
+    return session.capabilities.includes(capability)
+  }
   const override = roleCapabilityOverride()
   const list = override?.[role] ?? ROLE_CAPABILITIES[role]
   return list.includes(capability)

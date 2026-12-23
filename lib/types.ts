@@ -41,6 +41,7 @@ export type Site = {
   acuityCalendarId: string
   categoryIds: Id[]
   imageUrl: string | null
+  dayCapacity?: number
 }
 
 // ---------------------------------------------------------------------------
@@ -289,6 +290,8 @@ export type Client = {
   acuityClientId: string
   createdAt: IsoDateTime
   notes: string
+  emailVerified?: boolean
+  active?: boolean
 }
 
 export type IntroStatus = "not_booked" | "booked" | "passed" | "not_suitable"
@@ -592,6 +595,8 @@ export type TransportZone = {
   hubSiteId: Id
   name: string
   suburbs: string[]
+  pickupWindow?: string
+  dropoffWindow?: string
 }
 
 // ---------------------------------------------------------------------------
@@ -707,4 +712,8 @@ export type Session = {
   siteIds: Id[]
   activeSiteId: Id | null
   impersonatingClientId: Id | null
+  email?: string
+  emailVerified?: boolean
+  active?: boolean
+  capabilities?: string[]
 }

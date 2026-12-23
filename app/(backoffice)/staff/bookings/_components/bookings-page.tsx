@@ -25,7 +25,7 @@ export function StaffBookingsPage() {
   const categories = useApi(siteId ? `staff-services:${siteId}` : null, () => listCategories({ siteId: siteId ?? undefined }))
   const to = mode === "week" ? addDays(date, 6) : date
   const bookings = useApi(siteId && date ? `staff-bookings:${siteId}:${date}:${mode}:${categoryId}` : null, () =>
-    listStaffBookings({ from: date, to, categoryId: categoryId === "all" ? undefined : categoryId })
+    listStaffBookings({ from: date, to, categoryId: categoryId === "all" ? undefined : categoryId, siteId: siteId ?? undefined })
   )
   const serviceItems = [
     { value: "all", label: "All services" },

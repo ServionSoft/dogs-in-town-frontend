@@ -31,6 +31,10 @@ See `.env.example`:
 - `NEXT_PUBLIC_MAIN_SITE_URL`
 - `NEXT_PUBLIC_SHOP_URL`
 - `NEXT_PUBLIC_TERMS_URL`
+- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (optional; checkout still redirects only after the API creates a Stripe session)
+- `NEXT_PUBLIC_GA4_MEASUREMENT_ID`
+- `NEXT_PUBLIC_GOOGLE_ADS_ID`
+- `NEXT_PUBLIC_META_PIXEL_ID`
 
 Backend setup lives in the `dogs-in-town-backend` repository.
 
@@ -41,4 +45,5 @@ Backend setup lives in the `dogs-in-town-backend` repository.
 - `npm run start` — serve production build
 - `npm run lint` — ESLint
 - `npm run typecheck` — TypeScript check
+- `npm test` — Vitest unit tests
 - `npm run format` — Prettier

@@ -17,7 +17,7 @@ type StatusBadgeProps<S extends string> = {
 }
 
 export function StatusBadge<S extends string>({ status, map, className }: StatusBadgeProps<S>) {
-  const meta = map[status]
+  const meta = map[status] ?? { label: status, tone: "muted" as const }
   return (
     <Badge variant={TONE_VARIANT[meta.tone]} className={className}>
       {meta.label}

@@ -34,7 +34,7 @@ export async function allowedReportSites() {
 }
 
 export function setManagerReportScope(allSites: boolean) {
-  return Promise.resolve({ allSites })
+  return apiSend<{ allSites: boolean }>("/api/v1/reports/scope", "POST", { allSites })
 }
 
 export function getReportFilters() {

@@ -1,5 +1,5 @@
-import { ApiError, parseInput } from "@/lib/api/client"
-import { apiGet, apiSend } from "@/lib/api/http"
+import { parseInput } from "@/lib/api/client"
+import { apiGet, apiRequest, apiSend } from "@/lib/api/http"
 import type { Id, IntakeQuestion, ServiceLine, TermsVersion } from "@/lib/types"
 import {
   publishTermsSchema,
@@ -40,6 +40,17 @@ export function updateTransportZone(zoneId: Id, input: ZoneInput) {
   return apiSend<{ id: Id }>(`/api/v1/admin/transport-zones/${zoneId}`, "PATCH", parseInput(zoneSchema, input))
 }
 
+export function createTransportZone(input: ZoneInput & { hubSiteId: Id }) {
+  const parsed = parseInput(zoneSchema, input)
+  return apiSend<{ id: Id }>("/api/v1/admin/transport-zones", "POST", {
+    hubSiteId: input.hubSiteId,
+    name: parsed.name,
+    suburbs: parsed.suburbsText.split(/[\n,]/).map((part) => part.trim()).filter(Boolean),
+    pickupWindow: parsed.pickupWindow,
+    dropoffWindow: parsed.dropoffWindow,
+  })
+}
+
 export function restoreSeedCatalogue() {
-  throw new ApiError("FORBIDDEN", "Catalogue restore is a server seed operation and is not available from the admin screens.")
+  return apiRequest<{ restored: true }>("/api/v1/admin/catalogue/restore", { method: "POST" }, true, 60_000)
 }

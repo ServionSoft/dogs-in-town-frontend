@@ -43,7 +43,12 @@ export function RegisterForm({ nextPath }: { nextPath: string | null }) {
   async function onSubmit(values: RegisterInput) {
     setFailure(undefined)
     try {
-      completeSignIn(await registerClient(values))
+      const session = await registerClient(values)
+      if (session.emailVerified === false) {
+        router.replace(`/register/verify?email=${encodeURIComponent(values.email.trim().toLowerCase())}`)
+        return
+      }
+      completeSignIn(session)
     } catch (error) {
       if (errorCode(error) === "EXISTING_CLIENT") {
         toast.info(errorMessage(error))

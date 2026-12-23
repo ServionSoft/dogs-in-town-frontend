@@ -7,6 +7,7 @@ import type { GiftCardPurchaseInput, MembershipPurchaseInput, PackagePurchaseInp
 export type PurchaseResult =
   | { outcome: "completed"; purchaseId: Id }
   | { outcome: "requires_action"; challengeId: string }
+  | { outcome: "requires_checkout"; purchaseId: Id; checkoutUrl: string; guestToken?: string | null }
 
 function pending(): never {
   throw new ApiError(
@@ -15,16 +16,29 @@ function pending(): never {
   )
 }
 
-export function purchasePackage(_input: PackagePurchaseInput, _card: CardChoice | null) {
-  return apiSend<PurchaseResult>("/api/v1/commerce/purchases/package", "POST").catch(() => pending())
+async function sendPurchase(path: string, input: unknown) {
+  try {
+    const result = await apiSend<PurchaseResult>(path, "POST", input)
+    if (result.outcome === "requires_checkout") {
+      window.location.assign(result.checkoutUrl)
+    }
+    return result
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "INTEGRATION_PENDING") throw error
+    throw error
+  }
 }
 
-export function purchaseMembership(_input: MembershipPurchaseInput, _card: CardChoice | null) {
-  return apiSend<PurchaseResult>("/api/v1/commerce/purchases/membership", "POST").catch(() => pending())
+export function purchasePackage(input: PackagePurchaseInput, _card: CardChoice | null) {
+  return sendPurchase("/api/v1/commerce/purchases/package", input)
 }
 
-export function purchaseGiftCard(_input: GiftCardPurchaseInput, _card: CardChoice | null) {
-  return apiSend<PurchaseResult>("/api/v1/commerce/purchases/gift-card", "POST").catch(() => pending())
+export function purchaseMembership(input: MembershipPurchaseInput, _card: CardChoice | null) {
+  return sendPurchase("/api/v1/commerce/purchases/membership", input)
+}
+
+export function purchaseGiftCard(input: GiftCardPurchaseInput, _card: CardChoice | null) {
+  return sendPurchase("/api/v1/commerce/purchases/gift-card", input)
 }
 
 export function completePurchaseAuthentication(_challengeId: string, _approved: boolean) {

@@ -35,6 +35,22 @@ export async function registerClient(input: RegisterInput) {
   return storeAuth(await apiSend<AuthPayload>("/api/v1/auth/register", "POST", input))
 }
 
+export function requestEmailVerification() {
+  return apiSend<{ alreadyVerified: boolean; emailQueued: boolean }>("/api/v1/auth/verify-email/request", "POST")
+}
+
+export function verifyEmail(code: string) {
+  return apiSend<{ emailVerified: true }>("/api/v1/auth/verify-email", "POST", { code })
+}
+
+export function requestAccountRecovery(input: EmailOnlyInput) {
+  return apiSend<CodeRequestResult>("/api/v1/auth/recover/request", "POST", input)
+}
+
+export function recoverAccount(input: VerifyCodeInput) {
+  return apiSend<{ recovered: true; email: string }>("/api/v1/auth/recover", "POST", input)
+}
+
 export function requestClaimCode(input: EmailOnlyInput) {
   return apiSend<CodeRequestResult>("/api/v1/auth/claim/request", "POST", input)
 }
@@ -49,4 +65,8 @@ export function requestPasswordReset(input: EmailOnlyInput) {
 
 export function resetPassword(input: SetPasswordWithCodeInput) {
   return apiSend<{ email: string }>("/api/v1/auth/password-reset", "POST", input)
+}
+
+export async function acceptStaffInvite(input: { token: string; password: string; confirmPassword: string }) {
+  return storeAuth(await apiSend<AuthPayload>("/api/v1/auth/staff-invite/accept", "POST", input))
 }

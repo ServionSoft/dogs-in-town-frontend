@@ -1,13 +1,19 @@
 "use client"
 
 import Link from "next/link"
+import { useState } from "react"
+import { toast } from "sonner"
 
 import { PageHeader } from "@/components/shared/page-header"
 import { QueryState } from "@/components/shared/query-state"
 import { StatusBadge } from "@/components/shared/status-badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Textarea } from "@/components/ui/textarea"
 import { useApi } from "@/hooks/use-api"
 import { getMyPackages, type MyPackage } from "@/lib/api/account"
+import { errorMessage } from "@/lib/api/errors"
+import { requestPackageExtension } from "@/lib/api/membership-actions"
 import { formatDate, formatDateTime } from "@/lib/format"
 import { PASS_STATUS } from "@/lib/status"
 
@@ -28,7 +34,7 @@ export function PackagesPage() {
           ) : (
             <div className="flex flex-col gap-4">
               {items.map((item) => (
-                <PackageCard key={item.id} item={item} />
+                <PackageCard key={item.id} item={item} onChanged={packages.reload} />
               ))}
             </div>
           )
@@ -38,7 +44,9 @@ export function PackagesPage() {
   )
 }
 
-function PackageCard({ item }: { item: MyPackage }) {
+function PackageCard({ item, onChanged }: { item: MyPackage; onChanged: () => void }) {
+  const [reason, setReason] = useState("")
+  const [pending, setPending] = useState(false)
   return (
     <Card>
       <CardHeader>
@@ -68,6 +76,28 @@ function PackageCard({ item }: { item: MyPackage }) {
             ))}
           </ul>
         )}
+        {item.status === "expired" || item.status === "active" ? (
+          <div className="mt-4 flex flex-col gap-2 border-t pt-4">
+            <Textarea value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Why this pass needs more time" rows={2} />
+            <Button
+              variant="outline"
+              className="self-start"
+              disabled={pending || reason.trim().length < 5}
+              onClick={() => {
+                setPending(true)
+                void requestPackageExtension(item.id, reason.trim())
+                  .then(() => {
+                    toast.success("Extension requested. A manager will review it.")
+                    onChanged()
+                  })
+                  .catch((error: unknown) => toast.error(errorMessage(error)))
+                  .finally(() => setPending(false))
+              }}
+            >
+              Request extension
+            </Button>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   )

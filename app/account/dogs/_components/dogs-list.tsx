@@ -11,14 +11,18 @@ import { StatusBadge } from "@/components/shared/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { useApi } from "@/hooks/use-api"
+import { listCategories } from "@/lib/api/catalogue"
 import { listMyDogs } from "@/lib/api/dogs"
 import { bandForWeight } from "@/lib/booking-math"
 import { formatWeightBand } from "@/lib/format"
-import { GROOM_WEIGHT_BANDS } from "@/lib/mock/catalogue"
 import { INTRO_STATUS } from "@/lib/status"
+import type { WeightBand } from "@/lib/types"
 
 export function DogsList() {
   const dogs = useApi("my-dogs", listMyDogs)
+  const services = useApi("groom-bands", listCategories)
+  const bands: WeightBand[] =
+    services.data?.find((category) => category.serviceLine === "grooming")?.weightBands ?? []
 
   return (
     <div className="flex flex-col gap-6">
@@ -48,7 +52,7 @@ export function DogsList() {
           ) : (
             <ul className="grid gap-3">
               {items.map((dog) => {
-                const band = bandForWeight(GROOM_WEIGHT_BANDS, dog.weightKg)
+                const band = bands.length ? bandForWeight(bands, dog.weightKg) : null
                 return (
                   <li key={dog.id}>
                     <Link href={`/account/dogs/${dog.id}`}>
@@ -59,7 +63,8 @@ export function DogsList() {
                             <span className="flex flex-col">
                               <span className="font-medium">{dog.name}</span>
                               <span className="text-sm text-muted-foreground">
-                                {dog.breed} · {band.label} ({formatWeightBand(band.minKg, band.maxKg)})
+                                {dog.breed}
+                                {band ? ` · ${band.label} (${formatWeightBand(band.minKg, band.maxKg)})` : ` · ${dog.weightKg} kg`}
                               </span>
                             </span>
                           </span>

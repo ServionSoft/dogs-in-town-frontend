@@ -48,6 +48,14 @@ export function PasswordForm({ nextPath, initialEmail }: PasswordFormProps) {
               </Link>
             </>
           ) : null}
+          {failure?.code === "ACCOUNT_DISABLED" ? (
+            <>
+              {" "}
+              <Link href={`/recover?email=${encodeURIComponent(email)}`} className="font-medium underline">
+                Recover this account
+              </Link>
+            </>
+          ) : null}
         </FormError>
         <FormTextField control={form.control} name="email" label="Email" type="email" autoComplete="email" />
         <FormTextField

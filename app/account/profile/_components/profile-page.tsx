@@ -1,6 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -16,7 +17,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { FieldGroup } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { useApi } from "@/hooks/use-api"
-import { changeMyPassword, updateMyProfile } from "@/lib/api/account-actions"
+import { changeMyPassword, deactivateMyAccount, updateMyProfile } from "@/lib/api/account-actions"
+import { signOut } from "@/lib/api/auth"
 import { listSites } from "@/lib/api/catalogue"
 import { getMyAccount } from "@/lib/api/clients"
 import { errorMessage } from "@/lib/api/errors"
@@ -135,7 +137,41 @@ function ProfileForm({ client, sites, onSaved }: { client: Client; sites: { id: 
         </Button>
       </form>
       <PasswordCard />
+      <DeactivateCard />
     </>
+  )
+}
+
+function DeactivateCard() {
+  const router = useRouter()
+  const [pending, setPending] = useState(false)
+
+  async function deactivate() {
+    setPending(true)
+    try {
+      await deactivateMyAccount()
+      await signOut()
+      toast.success("Account deactivated")
+      router.replace("/recover")
+    } catch (error) {
+      toast.error(errorMessage(error))
+      setPending(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Deactivate account</CardTitle>
+        <CardDescription>You can recover this account later with an email code.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button variant="destructive" disabled={pending} onClick={() => void deactivate()}>
+          {pending ? <Spinner data-icon="inline-start" /> : null}
+          Deactivate account
+        </Button>
+      </CardContent>
+    </Card>
   )
 }
 

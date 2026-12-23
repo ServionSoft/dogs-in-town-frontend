@@ -11,6 +11,10 @@ export function changeMyPassword(input: ChangePasswordInput) {
   return apiSend<{ updated: true }>("/api/v1/auth/password", "POST", input)
 }
 
+export function deactivateMyAccount() {
+  return apiSend<{ active: false }>("/api/v1/customers/me/deactivate", "POST")
+}
+
 export async function redeemGiftCard(code: string) {
   const result = await apiSend<{ balanceCents: number }>("/api/v1/commerce/gift-cards/redeem", "POST", { code })
   return { amountCents: result.balanceCents, code }

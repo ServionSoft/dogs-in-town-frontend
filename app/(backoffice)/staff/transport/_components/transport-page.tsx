@@ -54,8 +54,8 @@ export function TransportPage() {
       <QueryState data={run.data} loading={run.loading} error={run.error} onRetry={run.reload}>
         {(data) => (
           <div className="grid items-start gap-8 xl:grid-cols-2">
-            <RunList title="Pick-up" window="7:00–9:30am" timeLabel="Pick-up time" stops={data.pickup} empty="No pick-ups." onChanged={run.reload} />
-            <RunList title="Drop-off" window="2:00–5:00pm" timeLabel="Drop-off time" stops={data.dropoff} empty="No drop-offs." onChanged={run.reload} />
+            <RunList title="Pick-up" window={data.pickupWindow ?? "Window not set"} timeLabel="Pick-up time" stops={data.pickup} empty="No pick-ups." onChanged={run.reload} />
+            <RunList title="Drop-off" window={data.dropoffWindow ?? "Window not set"} timeLabel="Drop-off time" stops={data.dropoff} empty="No drop-offs." onChanged={run.reload} />
           </div>
         )}
       </QueryState>

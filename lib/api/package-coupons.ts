@@ -2,7 +2,7 @@ import { apiGet, apiSend } from "@/lib/api/http"
 import { todaySydney } from "@/lib/format"
 import type { PackageCouponStatus } from "@/lib/status"
 import type { Cents, Id, IsoDate, PackageCoupon } from "@/lib/types"
-import { couponCheckSchema, type CouponCheckInput, type PackageCouponInput } from "@/lib/validation/coupons"
+import { couponCheckSchema, packageCouponSchema, type CouponCheckInput, type PackageCouponInput } from "@/lib/validation/coupons"
 import { parseInput } from "@/lib/api/client"
 import { formatMoney } from "@/lib/format"
 
@@ -53,11 +53,11 @@ export async function listPackageCoupons(options: { query?: string } = {}) {
 }
 
 export function createPackageCoupon(input: PackageCouponInput) {
-  return apiSend<{ id: Id }>("/api/v1/admin/coupons", "POST", input)
+  return apiSend<{ id: Id }>("/api/v1/admin/coupons", "POST", parseInput(packageCouponSchema, input))
 }
 
 export function updatePackageCoupon(couponId: Id, input: PackageCouponInput) {
-  return apiSend<{ id: Id }>(`/api/v1/admin/coupons/${couponId}`, "PATCH", input)
+  return apiSend<{ id: Id }>(`/api/v1/admin/coupons/${couponId}`, "PATCH", parseInput(packageCouponSchema, input))
 }
 
 export function setPackageCouponActive(couponId: Id, active: boolean) {

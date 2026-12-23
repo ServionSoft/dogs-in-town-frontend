@@ -14,7 +14,7 @@ import { FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useApi } from "@/hooks/use-api"
-import { updateAddOn } from "@/lib/api/admin-services"
+import { createAddOn, updateAddOn } from "@/lib/api/admin-services"
 import { errorMessage } from "@/lib/api/errors"
 import { listAddOns, listCategories } from "@/lib/api/catalogue"
 import type { AddOn, AddOnPaymentTiming, ServiceCategory } from "@/lib/types"
@@ -34,6 +34,7 @@ export function AddOnsPage() {
           <QueryState data={categories.data} loading={categories.loading} error={categories.error} onRetry={categories.reload}>
             {(categoryRows) => (
               <div className="flex flex-col gap-4">
+                <CreateAddOn categories={categoryRows} onCreated={addOns.reload} />
                 {rows.map((addOn) => (
                   <AddOnEditor key={addOn.id} addOn={addOn} categories={categoryRows} />
                 ))}
@@ -43,6 +44,81 @@ export function AddOnsPage() {
         )}
       </QueryState>
     </div>
+  )
+}
+
+function CreateAddOn({ categories, onCreated }: { categories: ServiceCategory[]; onCreated: () => void }) {
+  const [name, setName] = useState("")
+  const [groupName, setGroupName] = useState("extras")
+  const [price, setPrice] = useState("")
+  const [timing, setTiming] = useState<AddOnPaymentTiming>("at_booking")
+  const [categoryIds, setCategoryIds] = useState<string[]>([])
+  const [pending, setPending] = useState(false)
+
+  async function save() {
+    setPending(true)
+    try {
+      await createAddOn({ name, groupName, price, isFromPrice: false, paymentTiming: timing, categoryIds })
+      toast.success("Add-on created")
+      onCreated()
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <AdminSection
+      title="Add an add-on"
+      footer={
+        <Button disabled={pending} onClick={() => void save()}>
+          Create add-on
+        </Button>
+      }
+    >
+      <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <LabelledField id="new-addon-name" label="Name">
+          <Input id="new-addon-name" value={name} onChange={(event) => setName(event.target.value)} />
+        </LabelledField>
+        <LabelledField id="new-addon-group" label="Group">
+          <Input id="new-addon-group" value={groupName} onChange={(event) => setGroupName(event.target.value)} />
+        </LabelledField>
+        <LabelledField id="new-addon-price" label="Price">
+          <MoneyInput id="new-addon-price" value={price} onChange={setPrice} className="w-full" />
+        </LabelledField>
+        <LabelledField id="new-addon-timing" label="When it's paid">
+          <Select items={TIMING_ITEMS} value={timing} onValueChange={(value) => setTiming(value === "in_store" ? "in_store" : "at_booking")}>
+            <SelectTrigger id="new-addon-timing" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TIMING_ITEMS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </LabelledField>
+      </div>
+      <FieldSet>
+        <FieldLegend variant="label">Available on</FieldLegend>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {categories.map((category) => (
+            <CheckField
+              key={category.id}
+              id={`new-addon-${category.id}`}
+              label={category.name}
+              checked={categoryIds.includes(category.id)}
+              onCheckedChange={() =>
+                setCategoryIds((current) => (current.includes(category.id) ? current.filter((id) => id !== category.id) : [...current, category.id]))
+              }
+            />
+          ))}
+        </div>
+      </FieldSet>
+    </AdminSection>
   )
 }
 

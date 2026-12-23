@@ -1,3 +1,4 @@
+import { apiSend } from "@/lib/api/http"
 import { postReport, type ReportQueryInput } from "@/lib/api/report-query"
 
 export type LapsedRow = {
@@ -38,6 +39,10 @@ export type MembershipReport = {
 
 export function getReportLapsed(input: ReportQueryInput) {
   return postReport<{ rows: LapsedRow[] }>("/api/v1/reports/lapsed", input)
+}
+
+export function notifyLapsedClient(input: { email: string; name?: string; service?: string }) {
+  return apiSend<{ queued: true; emailStatus?: string }>("/api/v1/reports/lapsed/notify", "POST", input)
 }
 
 export function getReportInactivePackages(input: ReportQueryInput) {

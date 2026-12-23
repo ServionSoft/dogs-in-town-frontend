@@ -16,12 +16,45 @@ export function updatePackage(productId: Id, input: PackageInput) {
   return apiSend<{ id: Id }>(`/api/v1/admin/packages/${productId}`, "PATCH", parseInput(packageSchema, input))
 }
 
+export function createPackage(input: PackageInput & { familyName: string }) {
+  const parsed = parseInput(packageSchema, input)
+  return apiSend<{ id: Id }>("/api/v1/admin/packages", "POST", {
+    name: parsed.name,
+    familyName: input.familyName,
+    visits: parsed.visits,
+    validityMonths: parsed.validityMonths,
+    priceCents: parsed.price,
+    dogCount: parsed.dogCount,
+    includesTransport: parsed.includesTransport,
+    includesAdventure: parsed.includesAdventure,
+    dayType: parsed.dayType,
+    categoryIds: parsed.categoryIds,
+    packageCategoryId: parsed.packageCategoryId,
+  })
+}
+
 export function updateMembershipPlan(planId: Id, input: MembershipInput) {
   return apiSend<{ id: Id }>(`/api/v1/admin/memberships/${planId}`, "PATCH", parseInput(membershipSchema, input))
 }
 
+export function createMembershipPlan(input: MembershipInput & { name: string; planType: string }) {
+  const parsed = parseInput(membershipSchema, input)
+  return apiSend<{ id: Id }>("/api/v1/admin/memberships", "POST", {
+    name: input.name,
+    planType: input.planType,
+    visitsPerWeek: parsed.visitsPerWeek,
+    weeklyPriceCents: parsed.weeklyPrice,
+    setupFeeCents: parsed.setupFee,
+  })
+}
+
 export function updateGiftCardProduct(productId: Id, input: GiftCardInput) {
   return apiSend<{ id: Id }>(`/api/v1/admin/gift-card-products/${productId}`, "PATCH", parseInput(giftCardSchema, input))
+}
+
+export function createGiftCardProduct(input: GiftCardInput) {
+  const parsed = parseInput(giftCardSchema, input)
+  return apiSend<{ id: Id }>("/api/v1/admin/gift-card-products", "POST", { amountCents: parsed.amount })
 }
 
 export function listIssuedGiftCards() {

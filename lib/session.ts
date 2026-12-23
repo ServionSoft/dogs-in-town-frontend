@@ -52,8 +52,9 @@ export function readTokens(): AuthTokens | null {
 
 export function writeTokens(tokens: AuthTokens | null) {
   if (typeof window === "undefined") return
-  if (tokens) window.localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens))
-  else window.localStorage.removeItem(TOKEN_KEY)
+  // Access and refresh tokens are stored in httpOnly cookies set by the API.
+  window.localStorage.removeItem(TOKEN_KEY)
+  void tokens
 }
 
 export function subscribeSession(listener: () => void) {

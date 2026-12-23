@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useApi } from "@/hooks/use-api"
-import { updatePackage } from "@/lib/api/admin-products"
+import { createPackage, updatePackage } from "@/lib/api/admin-products"
 import { errorMessage } from "@/lib/api/errors"
 import { listCategories, listPackageProducts } from "@/lib/api/catalogue"
 import { listPackageCategories, type PackageCategoryRow } from "@/lib/api/package-categories"
@@ -40,6 +40,7 @@ export function PackagesPage() {
           <QueryState data={categories.data} loading={categories.loading} error={categories.error} onRetry={categories.reload}>
             {(categoryRows) => (
               <div className="flex flex-col gap-4">
+                <CreatePackage categories={categoryRows} groups={groups.data ?? []} onCreated={products.reload} />
                 {rows.map((product) => (
                   <PackageEditor key={product.id} product={product} categories={categoryRows} groups={groups.data ?? []} />
                 ))}
@@ -49,6 +50,87 @@ export function PackagesPage() {
         )}
       </QueryState>
     </div>
+  )
+}
+
+function CreatePackage({
+  categories,
+  groups,
+  onCreated,
+}: {
+  categories: ServiceCategory[]
+  groups: PackageCategoryRow[]
+  onCreated: () => void
+}) {
+  const [name, setName] = useState("")
+  const [familyName, setFamilyName] = useState("")
+  const [price, setPrice] = useState("")
+  const [categoryIds, setCategoryIds] = useState<string[]>([])
+  const [pending, setPending] = useState(false)
+
+  async function save() {
+    setPending(true)
+    try {
+      await createPackage({
+        name,
+        familyName: familyName || name,
+        visits: 5,
+        validityMonths: 6,
+        price,
+        dogCount: 1,
+        includesTransport: false,
+        includesAdventure: false,
+        dayType: "full",
+        categoryIds,
+        packageCategoryId: groups[0]?.id ?? null,
+      })
+      toast.success("Package created")
+      onCreated()
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <AdminSection
+      title="Add a package"
+      description="Creates a 5-visit full-day pass. Edit visits, validity and cover afterwards."
+      footer={
+        <Button disabled={pending} onClick={() => void save()}>
+          Create package
+        </Button>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <LabelledField id="new-package-name" label="Name">
+          <Input id="new-package-name" value={name} onChange={(event) => setName(event.target.value)} />
+        </LabelledField>
+        <LabelledField id="new-package-family" label="Family name">
+          <Input id="new-package-family" value={familyName} onChange={(event) => setFamilyName(event.target.value)} />
+        </LabelledField>
+        <LabelledField id="new-package-price" label="Price">
+          <MoneyInput id="new-package-price" value={price} onChange={setPrice} className="w-full" />
+        </LabelledField>
+      </div>
+      <FieldSet>
+        <FieldLegend variant="label">Covers these services</FieldLegend>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {categories.map((category) => (
+            <CheckField
+              key={category.id}
+              id={`new-package-${category.id}`}
+              label={category.name}
+              checked={categoryIds.includes(category.id)}
+              onCheckedChange={() =>
+                setCategoryIds((current) => (current.includes(category.id) ? current.filter((id) => id !== category.id) : [...current, category.id]))
+              }
+            />
+          ))}
+        </div>
+      </FieldSet>
+    </AdminSection>
   )
 }
 

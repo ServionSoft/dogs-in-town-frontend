@@ -55,6 +55,7 @@ function ChargeForm({ bookingId, amountCents, savedCards, onOpenChange, onCharge
     setNeedsApproval(false)
     try {
       const result = await chargeStaffBalance(bookingId, choice.kind === "hosted" ? { ...choice, save: false } : choice)
+      if (result.outcome === "requires_checkout") return
       if (result.outcome === "requires_action") {
         setChallengeId(result.challengeId)
         setChallengeAmount(result.amountCents)
@@ -65,8 +66,8 @@ function ChargeForm({ bookingId, amountCents, savedCards, onOpenChange, onCharge
       onOpenChange(false)
     } catch (error) {
       setFailure(errorMessage(error))
-      setNeedsApproval(errorCode(error) === "OVER_LIMIT")
-      setOfferLink(errorCode(error) !== "OVER_LIMIT")
+      setNeedsApproval(errorCode(error) === "APPROVAL_REQUIRED" || errorCode(error) === "OVER_LIMIT")
+      setOfferLink(errorCode(error) !== "APPROVAL_REQUIRED" && errorCode(error) !== "OVER_LIMIT")
     } finally {
       setPending(false)
     }
@@ -95,7 +96,7 @@ function ChargeForm({ bookingId, amountCents, savedCards, onOpenChange, onCharge
     try {
       const result = await sendStaffPaymentLink(bookingId)
       setLinkPath(result.path)
-      toast.success("Payment link ready")
+      toast.success(result.emailStatus === "accepted" ? "Payment link emailed to the client." : "Payment link recorded. Email was not sent.")
     } catch (error) {
       setFailure(errorMessage(error))
     } finally {

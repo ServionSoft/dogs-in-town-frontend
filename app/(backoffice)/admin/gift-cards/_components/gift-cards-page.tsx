@@ -12,7 +12,7 @@ import { QueryState } from "@/components/shared/query-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useApi } from "@/hooks/use-api"
-import { listIssuedGiftCards, updateGiftCardProduct } from "@/lib/api/admin-products"
+import { createGiftCardProduct, listIssuedGiftCards, updateGiftCardProduct } from "@/lib/api/admin-products"
 import { errorMessage } from "@/lib/api/errors"
 import { listGiftCardProducts } from "@/lib/api/catalogue"
 import { formatDate } from "@/lib/format"
@@ -51,6 +51,7 @@ export function GiftCardsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Gift cards" description="Denominations sold online, and the cards already issued." />
       <AdminSection title="Denominations" description="Amounts clients can buy on the gift cards page.">
+        <CreateDenomination onCreated={products.reload} />
         <QueryState data={products.data} loading={products.loading} error={products.error} onRetry={products.reload}>
           {(rows) => (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -67,6 +68,37 @@ export function GiftCardsPage() {
           {(rows) => <DataTable columns={ISSUED_COLUMNS} rows={rows} rowKey={(card) => card.id} empty="No gift cards issued yet." />}
         </QueryState>
       </section>
+    </div>
+  )
+}
+
+function CreateDenomination({ onCreated }: { onCreated: () => void }) {
+  const [amount, setAmount] = useState("")
+  const [pending, setPending] = useState(false)
+
+  async function save() {
+    setPending(true)
+    try {
+      await createGiftCardProduct({ amount })
+      toast.success("Denomination created")
+      setAmount("")
+      onCreated()
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div className="mb-4 flex items-center gap-2 rounded-lg border p-3">
+      <label htmlFor="new-gift-amount" className="w-20 shrink-0 text-sm text-muted-foreground">
+        New
+      </label>
+      <MoneyInput id="new-gift-amount" value={amount} onChange={setAmount} className="w-full" />
+      <Button size="sm" disabled={pending} onClick={() => void save()}>
+        Add
+      </Button>
     </div>
   )
 }

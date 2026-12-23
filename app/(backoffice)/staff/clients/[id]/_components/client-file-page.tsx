@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useApi } from "@/hooks/use-api"
 import { errorMessage } from "@/lib/api/errors"
 import { startLoginOnBehalf } from "@/lib/api/auth"
-import { getStaffClient } from "@/lib/api/staff-clients"
+import { getStaffClient, setClientActive } from "@/lib/api/staff-clients"
 import { formatDate } from "@/lib/format"
 import { BOOKING_STATUS, INTRO_STATUS, MEMBERSHIP_STATUS, PASS_STATUS } from "@/lib/status"
 import type { BookingStatus, IntroStatus, MembershipStatus, PassStatus } from "@/lib/types"
@@ -26,16 +26,17 @@ export function ClientFilePage({ clientId }: { clientId: string }) {
   const file = useApi(`staff-client:${clientId}`, () => getStaffClient(clientId))
   return (
     <QueryState data={file.data} loading={file.loading} error={file.error} onRetry={file.reload}>
-      {(client) => <File client={client} />}
+      {(client) => <File client={client} onChanged={file.reload} />}
     </QueryState>
   )
 }
 
-function File({ client }: { client: Awaited<ReturnType<typeof getStaffClient>> }) {
+function File({ client, onChanged }: { client: Awaited<ReturnType<typeof getStaffClient>>; onChanged: () => void }) {
   const router = useRouter()
   const [reason, setReason] = useState("")
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<string>()
+  const [statusPending, setStatusPending] = useState(false)
 
   async function startBehalf() {
     setPending(true)
@@ -51,7 +52,26 @@ function File({ client }: { client: Awaited<ReturnType<typeof getStaffClient>> }
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={client.name} description={`${client.homeSiteName} · ${client.phone} · ${client.email}`} />
+      <PageHeader
+        title={client.name}
+        description={`${client.homeSiteName} · ${client.phone} · ${client.email} · ${client.active ? "Active" : "Deactivated"}`}
+      />
+      {client.canImpersonate ? (
+        <Button
+          variant={client.active ? "destructive" : "outline"}
+          className="self-start"
+          disabled={statusPending}
+          onClick={() => {
+            setStatusPending(true)
+            void setClientActive(client.id, !client.active)
+              .then(() => onChanged())
+              .catch((error) => setFailure(errorMessage(error)))
+              .finally(() => setStatusPending(false))
+          }}
+        >
+          {client.active ? "Deactivate account" : "Reactivate account"}
+        </Button>
+      ) : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>

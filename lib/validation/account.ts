@@ -48,6 +48,7 @@ export const pauseRequestSchema = z
     to: z.iso.date("Choose an end date."),
     reason: z.string().trim().min(5, "Tell us a little more.").max(300, "Keep this under 300 characters."),
     proofFileName: z.string().trim().min(1, "Attach proof, such as a vet letter or itinerary.").max(120),
+    proofFileId: z.string().uuid().optional(),
   })
   .refine((value) => value.to >= value.from, { message: "The end date is before the start date.", path: ["to"] })
 

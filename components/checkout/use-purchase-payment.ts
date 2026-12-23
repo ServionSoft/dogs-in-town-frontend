@@ -7,8 +7,9 @@ import { useHostedPayment } from "@/hooks/use-hosted-payment"
 import type { CardChoice, SavedCard } from "@/lib/api/card-payments"
 import { errorMessage } from "@/lib/api/errors"
 import { completePurchaseAuthentication, type PurchaseResult } from "@/lib/api/purchases"
+import { purchaseSuccessPath } from "@/lib/purchases/success-path"
 
-export const purchaseSuccessPath = (purchaseId: string) => `/purchase/success/${purchaseId}`
+export { purchaseSuccessPath }
 
 /** Payment method, 3D Secure and error handling shared by the package, membership and gift card checkouts. */
 export function usePurchasePayment(savedCards: SavedCard[]) {
@@ -23,6 +24,7 @@ export function usePurchasePayment(savedCards: SavedCard[]) {
       setChallengeId(result.challengeId)
       return
     }
+    if (result.outcome === "requires_checkout") return
     router.replace(purchaseSuccessPath(result.purchaseId))
   }
 

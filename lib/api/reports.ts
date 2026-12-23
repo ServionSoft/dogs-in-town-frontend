@@ -16,6 +16,6 @@ export function getDailyMetrics(filters: MetricsFilters) {
 export { getReportFilters, setManagerReportScope, type ReportQueryInput } from "@/lib/api/report-query"
 export { getReportOverview, getReportNoShows } from "@/lib/api/report-metrics"
 export { getReportDeposits } from "@/lib/api/report-deposits"
-export { getReportLapsed, getReportInactivePackages, getReportMemberships } from "@/lib/api/report-tables"
+export { getReportLapsed, getReportInactivePackages, getReportMemberships, notifyLapsedClient } from "@/lib/api/report-tables"
 export { getReportRetention, getReportIntro } from "@/lib/api/report-activity"
 export { postReport }

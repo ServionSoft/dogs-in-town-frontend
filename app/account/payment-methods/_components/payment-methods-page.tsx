@@ -15,7 +15,7 @@ import { useHostedPayment } from "@/hooks/use-hosted-payment"
 import { getMyAccount } from "@/lib/api/clients"
 import { listPaymentMethods } from "@/lib/api/commerce"
 import { errorMessage } from "@/lib/api/errors"
-import { completeCardReplacement, removePaymentMethod, replacePaymentMethod } from "@/lib/api/payment-methods"
+import { addPaymentMethod, completeCardReplacement, removePaymentMethod, replacePaymentMethod } from "@/lib/api/payment-methods"
 
 const BRANDS = { visa: "Visa", mastercard: "Mastercard", amex: "Amex" } as const
 
@@ -38,7 +38,21 @@ function MethodList({ clientId }: { clientId: string }) {
     <QueryState data={methods.data} loading={methods.loading} error={methods.error} onRetry={methods.reload}>
       {(cards) =>
         cards.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No card saved. You can add one next time you pay.</p>
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">No card saved. Add one on Stripe Checkout. This portal never stores card numbers.</p>
+            <Button
+              className="self-start"
+              onClick={async () => {
+                try {
+                  await addPaymentMethod()
+                } catch (error) {
+                  toast.error(errorMessage(error))
+                }
+              }}
+            >
+              Add a card
+            </Button>
+          </div>
         ) : (
           <div className="flex flex-col gap-4">
             {cards.map((card) => (

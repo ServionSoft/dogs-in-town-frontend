@@ -10,7 +10,8 @@ import { QueryState } from "@/components/shared/query-state"
 import { DataTable } from "@/components/shared/data-table"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { getReportLapsed } from "@/lib/api/reports"
+import { getReportLapsed, notifyLapsedClient } from "@/lib/api/reports"
+import { errorMessage } from "@/lib/api/errors"
 import { formatDate } from "@/lib/format"
 import { useReport } from "./report-context"
 
@@ -82,8 +83,17 @@ export function LapsedReport() {
           <div className="flex gap-2">
             <Button
               onClick={() => {
-                toast.success(`Email queued for ${contact?.email}`)
-                setContact(null)
+                if (!contact) return
+                void notifyLapsedClient({ email: contact.email, name: contact.name, service: contact.service })
+                  .then((result) => {
+                    toast.success(
+                      result.emailStatus === "accepted"
+                        ? `Email sent to ${contact.email}`
+                        : `Notice recorded for ${contact.email}. Email was not sent.`
+                    )
+                    setContact(null)
+                  })
+                  .catch((error: unknown) => toast.error(errorMessage(error)))
               }}
             >
               Queue email

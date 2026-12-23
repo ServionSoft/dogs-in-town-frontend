@@ -44,6 +44,7 @@ function PayForm({ token, initial, onPaid }: { token: string; initial: PayLinkVi
     setFailure(undefined)
     try {
       const result = await payByLink(token, { ...card, save: false })
+      if (result.outcome === "requires_checkout") return
       if (result.outcome === "requires_action") {
         setChallengeId(result.challengeId)
         return

@@ -15,6 +15,7 @@ import { getAvailability, type SlotAvailability } from "@/lib/api/booking"
 import type { AddOnOption } from "@/lib/api/booking-context"
 import { getCategoryById } from "@/lib/api/catalogue"
 import { getAddOnOptions } from "@/lib/api/checkout"
+import { isDateUnavailable } from "@/lib/booking/availability"
 import { isBoarding, partySize, withBooking, type BookingDraft, type DraftSlot } from "@/lib/booking/draft"
 import {
   allowsMultipleDates,
@@ -148,9 +149,12 @@ function TimePicker({ category, addOns, draft, onConfirm }: TimePickerProps) {
   }
 
   function isUnavailable(date: Date) {
-    const day = days.get(localToIsoDate(date))
-    return !day || day.closedReason !== null || !day.slots.some((slot) => slot.available)
+    const iso = localToIsoDate(date)
+    if (iso < today) return true
+    return isDateUnavailable(days.get(iso))
   }
+
+  const closedReason = [...days.values()].find((day) => day.closedReason)?.closedReason ?? null
 
   const modes: { value: Mode; label: string }[] = [
     { value: "single", label: "One date" },
@@ -191,6 +195,8 @@ function TimePicker({ category, addOns, draft, onConfirm }: TimePickerProps) {
               <p className="text-xs text-muted-foreground">Checking availability…</p>
             ) : monthAvailability.error ? (
               <p className="text-xs text-destructive">{monthAvailability.error.message}</p>
+            ) : closedReason && !selectedDay ? (
+              <p className="text-xs text-muted-foreground">{closedReason}.</p>
             ) : null}
           </div>
           {selectedDay ? (

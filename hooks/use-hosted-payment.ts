@@ -14,11 +14,7 @@ export function useHostedPayment(savedCards: SavedCard[], defaultSave = true) {
   function readCard(): CardChoice | null {
     setCardError(undefined)
     if (cardChoice !== NEW_CARD) return { kind: "saved", paymentMethodId: cardChoice }
-    if (!hostedToken) {
-      setCardError("Confirm a payment method before paying.")
-      return null
-    }
-    return { kind: "hosted", token: hostedToken, save }
+    return { kind: "hosted", token: hostedToken ?? "stripe-checkout", save }
   }
 
   return { cardChoice, setCardChoice, hostedToken, setHostedToken, save, setSave, cardError, readCard }

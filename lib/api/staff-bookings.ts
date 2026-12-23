@@ -85,12 +85,15 @@ export function listStaffRequests() {
   return apiGet<StaffRequest[]>("/api/v1/staff/requests")
 }
 
-export async function listStaffBookings(input: { from: string; to: string; categoryId?: string }) {
+export async function listStaffBookings(input: { from: string; to: string; categoryId?: string; siteId?: string }) {
   const items: StaffBookingRow[] = []
   let page = 1
   let total = 0
   do {
-    const result = await apiGet<{ items: StaffBookingRow[]; total: number }>(`/api/v1/bookings?page=${page}&pageSize=50`)
+    const params = new URLSearchParams({ page: String(page), pageSize: "50", from: input.from, to: input.to })
+    if (input.siteId) params.set("siteId", input.siteId)
+    if (input.categoryId) params.set("categoryId", input.categoryId)
+    const result = await apiGet<{ items: StaffBookingRow[]; total: number }>(`/api/v1/bookings?${params.toString()}`)
     items.push(...result.items)
     total = result.total
     page += 1
@@ -102,12 +105,21 @@ export async function listStaffBookings(input: { from: string; to: string; categ
   })
 }
 
+export type StaffActionResult = {
+  id: Id
+  status: BookingStatus
+  notified?: boolean
+  emailStatus?: string
+  walletRestoredCents?: number
+  depositKept?: boolean
+}
+
 export function confirmStaffBooking(bookingId: Id) {
-  return apiSend<{ id: Id; status: BookingStatus; reference?: string }>(`/api/v1/staff/bookings/${bookingId}/confirm`, "POST")
+  return apiSend<StaffActionResult>(`/api/v1/staff/bookings/${bookingId}/confirm`, "POST")
 }
 
 export function declineStaffBooking(bookingId: Id) {
-  return apiSend<{ id: Id; status: BookingStatus }>(`/api/v1/staff/bookings/${bookingId}/decline`, "POST")
+  return apiSend<StaffActionResult>(`/api/v1/staff/bookings/${bookingId}/decline`, "POST")
 }
 
 export function advanceStaffBooking(bookingId: Id) {

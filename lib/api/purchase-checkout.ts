@@ -31,6 +31,7 @@ export type PurchaseReceipt = {
   code: string
   amountCents: number
   createdAt: string
+  status?: string
   details: { label: string; value: string }[]
   howToUse: string[]
 }
@@ -91,6 +92,7 @@ export async function getGiftCardCheckout() {
   return { products: await listGiftCardProducts(), purchaser, savedCards: [] as SavedCard[] }
 }
 
-export function getPurchaseReceipt(purchaseId: Id) {
-  return apiGet<PurchaseReceipt>(`/api/v1/commerce/purchases/${purchaseId}`)
+export function getPurchaseReceipt(purchaseId: Id, guestToken?: string | null) {
+  const query = guestToken ? `?guest=${encodeURIComponent(guestToken)}` : ""
+  return apiGet<PurchaseReceipt>(`/api/v1/commerce/purchases/${purchaseId}${query}`)
 }

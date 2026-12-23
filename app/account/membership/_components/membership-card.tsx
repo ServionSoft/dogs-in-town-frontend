@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
-import { changeMyMembershipPlan, requestMembershipPause } from "@/lib/api/membership-actions"
+import { cancelMyMembership, changeMyMembershipPlan, requestMembershipPause, uploadPauseProof } from "@/lib/api/membership-actions"
 import { errorMessage } from "@/lib/api/errors"
 import type { MembershipView } from "@/lib/api/commerce"
 import type { MembershipPlan } from "@/lib/types"
@@ -55,10 +55,15 @@ export function MembershipCard({
             does not start until the team approves it.
           </p>
         ) : null}
-        {item.status === "active" ? (
+        {item.status === "active" || item.status === "payment_failed" ? (
           <>
-            <PlanChange membershipId={item.id} plans={plans} currentPlanId={item.planId} onChanged={onChanged} />
-            <PauseForm membershipId={item.id} onChanged={onChanged} />
+            {item.status === "active" ? (
+              <PlanChange membershipId={item.id} plans={plans} currentPlanId={item.planId} onChanged={onChanged} />
+            ) : (
+              <p className="text-sm text-destructive">The weekly charge failed. Update your saved card before the next visit allowance is used.</p>
+            )}
+            {item.status === "active" ? <PauseForm membershipId={item.id} onChanged={onChanged} /> : null}
+            <CancelMembership membershipId={item.id} onChanged={onChanged} />
           </>
         ) : null}
       </CardContent>
@@ -127,39 +132,41 @@ function PauseForm({ membershipId, onChanged }: { membershipId: string; onChange
   const [from, setFrom] = useState(todaySydney())
   const [to, setTo] = useState(todaySydney())
   const [reason, setReason] = useState("")
-  const [proofFileName, setProofFileName] = useState("")
+  const [proofFile, setProofFile] = useState<File | null>(null)
+  const proofFileName = proofFile?.name ?? ""
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<string>()
 
   function chooseProof(file: File | undefined) {
     setFailure(undefined)
     if (!file) {
-      setProofFileName("")
+      setProofFile(null)
       return
     }
     const allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp"]
     if (!allowed.includes(file.type)) {
-      setProofFileName("")
+      setProofFile(null)
       setFailure("Use a PDF, JPG, PNG or WebP file.")
       return
     }
     if (file.size > 10 * 1024 * 1024) {
-      setProofFileName("")
+      setProofFile(null)
       setFailure("Choose a file under 10 MB.")
       return
     }
-    setProofFileName(file.name)
+    setProofFile(file)
   }
 
   async function submit() {
-    if (!proofFileName) {
+    if (!proofFile) {
       setFailure("Attach proof for the pause request.")
       return
     }
     setPending(true)
     setFailure(undefined)
     try {
-      await requestMembershipPause(membershipId, { from, to, reason, proofFileName })
+      const uploaded = await uploadPauseProof(membershipId, proofFile)
+      await requestMembershipPause(membershipId, { from, to, reason, proofFileName: uploaded.fileName, proofFileId: uploaded.id })
       toast.success("Pause requested. It waits for a manager.")
       onChanged()
     } catch (error) {
@@ -200,6 +207,35 @@ function PauseForm({ membershipId, onChanged }: { membershipId: string; onChange
       <Button variant="outline" className="self-start" disabled={pending} onClick={submit}>
         {pending ? <Spinner data-icon="inline-start" /> : null}
         Request pause
+      </Button>
+    </div>
+  )
+}
+
+function CancelMembership({ membershipId, onChanged }: { membershipId: string; onChanged: () => void }) {
+  const [pending, setPending] = useState(false)
+  const [failure, setFailure] = useState<string>()
+
+  async function cancel() {
+    setPending(true)
+    setFailure(undefined)
+    try {
+      await cancelMyMembership(membershipId)
+      toast.success("Membership cancelled. Weekly charges will stop.")
+      onChanged()
+    } catch (error) {
+      setFailure(errorMessage(error))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2 border-t pt-4">
+      {failure ? <p className="text-sm text-destructive">{failure}</p> : null}
+      <Button variant="outline" className="self-start" disabled={pending} onClick={cancel}>
+        {pending ? <Spinner data-icon="inline-start" /> : null}
+        Cancel membership
       </Button>
     </div>
   )

@@ -16,6 +16,7 @@ export const siteSchema = z.object({
   categoryIds: z.array(z.string()).min(1, "Choose at least one service."),
   isTransportHub: z.boolean(),
   acuityCalendarId: z.string().trim().max(80),
+  dayCapacity: z.number().int().min(1, "Enter a daily capacity of at least 1.").max(500),
 })
 
 export const categoryContentSchema = z.object({
@@ -132,6 +133,18 @@ export const rulesSchema = z.object({
 export const zoneSchema = z.object({
   name: z.string().trim().min(2).max(80),
   suburbsText: z.string().trim().min(2, "Enter at least one suburb or postcode.").max(2000),
+  pickupWindow: z
+    .string()
+    .trim()
+    .max(40)
+    .optional()
+    .transform((value) => (value && value.length >= 3 ? value : undefined)),
+  dropoffWindow: z
+    .string()
+    .trim()
+    .max(40)
+    .optional()
+    .transform((value) => (value && value.length >= 3 ? value : undefined)),
 })
 
 export const staffSchema = z.object({

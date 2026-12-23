@@ -4,6 +4,7 @@ import { MenuIcon } from "lucide-react"
 import Link from "next/link"
 
 import { ExternalSiteLinks } from "@/components/layout/external-site-links"
+import { NotificationBell } from "@/components/layout/notification-bell"
 import { SignOutButton } from "@/components/layout/sign-out-button"
 import { Logo } from "@/components/shared/logo"
 import { Button } from "@/components/ui/button"
@@ -16,6 +17,7 @@ export function PublicHeader() {
 
   const accountAction = !ready ? null : session ? (
     <div className="flex flex-col gap-2 md:flex-row md:items-center">
+      <NotificationBell href={session.role === "client" ? "/account/notifications" : "/staff/notifications"} />
       <Button nativeButton={false} render={<Link href={homeForRole(session.role)} />}>
         {session.role === "client" ? "My account" : "Back office"}
       </Button>

@@ -30,7 +30,7 @@ export function UsersPage() {
   const sites = useApi("admin-user-sites", listSites)
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Users" description="Invite, role, site access and deactivate. Invitation email is not sent yet, and a new staff row cannot sign in until an auth account exists." />
+      <PageHeader title="Users" description="Invite, role, site access and deactivate. A new staff member can sign in after they accept the invite." />
       <QueryState data={sites.data} loading={sites.loading} error={sites.error} onRetry={sites.reload}>
         {(siteRows) => (
           <>
@@ -77,8 +77,12 @@ function Invite({ sites, onSaved }: { sites: Site[]; onSaved: () => void }) {
   async function invite() {
     setPending(true)
     try {
-      await inviteStaffUser({ name, email, role, siteIds, active: true })
-      toast.success(`Staff record saved for ${email}. Invitation email is not sent yet.`)
+      const invited = await inviteStaffUser({ name, email, role, siteIds, active: true })
+      toast.success(
+        invited.emailQueued
+          ? `Invitation accepted by the mail provider for ${email}.`
+          : `Staff record saved for ${email}. Invitation email was not accepted.`
+      )
       setName("")
       setEmail("")
       onSaved()
@@ -92,7 +96,7 @@ function Invite({ sites, onSaved }: { sites: Site[]; onSaved: () => void }) {
   return (
     <AdminSection
       title="Invite a team member"
-      description="Creates a staff record. Sign-in still needs an auth account and is not emailed yet."
+      description="Creates a staff record and a 7-day invite. The email is marked sent only after the mail provider accepts it."
       footer={
         <Button disabled={pending} onClick={() => void invite()}>
           Send invite

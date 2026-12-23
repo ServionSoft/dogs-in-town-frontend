@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation"
 
 import { BackofficeBreadcrumb } from "@/components/layout/backoffice-breadcrumb"
 import { BackofficeSidebar } from "@/components/layout/backoffice-sidebar"
+import { NotificationBell } from "@/components/layout/notification-bell"
 import { Forbidden } from "@/components/layout/forbidden"
 import { LoginOnBehalfBanner } from "@/components/layout/login-on-behalf-banner"
 import { RequireSession } from "@/components/layout/require-session"
@@ -30,7 +31,8 @@ export default function BackofficeLayout({ children }: { children: React.ReactNo
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="h-4" />
             <BackofficeBreadcrumb />
-            <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-2">
+              <NotificationBell href="/staff/notifications" />
               <SiteSwitcher />
             </div>
           </header>

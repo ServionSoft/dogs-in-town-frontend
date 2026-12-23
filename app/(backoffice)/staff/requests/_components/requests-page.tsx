@@ -26,11 +26,15 @@ export function RequestsPage() {
     setPendingId(id)
     try {
       if (action === "confirm") {
-        await confirmStaffBooking(id)
-        toast.success("Confirmed. Client notified.")
+        const result = await confirmStaffBooking(id)
+        toast.success(result.emailStatus === "accepted" ? "Confirmed. Client emailed." : "Confirmed. In-app notice recorded; email was not sent.")
       } else {
-        await declineStaffBooking(id)
-        toast.success("Request declined. The deposit was kept.")
+        const result = await declineStaffBooking(id)
+        toast.success(
+          result.walletRestoredCents
+            ? "Request declined. Wallet credit was restored."
+            : "Request declined. No card payment had been taken."
+        )
       }
       requests.reload()
     } catch (error) {

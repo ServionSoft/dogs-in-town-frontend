@@ -12,6 +12,7 @@ export type CreateBookingResult =
   | { outcome: "completed"; groupId: Id }
   | { outcome: "requires_action"; challengeId: string }
   | { outcome: "pending_integration"; groupId: Id; message: string }
+  | { outcome: "requires_checkout"; groupId: Id; checkoutUrl: string }
 
 export async function createBooking(draft: BookingDraft, input: PaymentInput) {
   return apiSend<CreateBookingResult>("/api/v1/bookings", "POST", { draft, ...input })

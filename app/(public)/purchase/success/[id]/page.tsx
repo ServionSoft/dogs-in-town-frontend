@@ -2,9 +2,14 @@ import type { Metadata } from "next"
 
 import { PurchaseSuccess } from "./_components/purchase-success"
 
-export const metadata: Metadata = { title: "Purchase complete" }
+export const metadata: Metadata = { title: "Purchase" }
 
-export default async function PurchaseSuccessPage({ params }: PageProps<"/purchase/success/[id]">) {
+export default async function PurchaseSuccessPage({
+  params,
+  searchParams,
+}: PageProps<"/purchase/success/[id]">) {
   const { id } = await params
-  return <PurchaseSuccess purchaseId={id} />
+  const query = await searchParams
+  const guest = typeof query.guest === "string" ? query.guest : null
+  return <PurchaseSuccess purchaseId={id} guestToken={guest} />
 }

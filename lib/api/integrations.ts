@@ -1,4 +1,3 @@
-import { ApiError } from "@/lib/api/client"
 import { apiGet, apiSend } from "@/lib/api/http"
 import type { Id, Integration, IntegrationProvider, Paginated, SyncEvent, XeroMapping } from "@/lib/types"
 
@@ -31,8 +30,8 @@ export function retrySyncEvent(eventId: Id) {
   return apiSend(`/api/v1/admin/sync-events/${eventId}/retry`, "POST")
 }
 
-export function resolveSyncEvent(_eventId: Id): Promise<never> {
-  throw new ApiError("INTEGRATION_PENDING", "Sync resolution stays pending until the provider is connected.")
+export function resolveSyncEvent(eventId: Id) {
+  return apiSend<{ id: Id; status: string }>(`/api/v1/admin/sync-events/${eventId}/resolve`, "POST")
 }
 
 export function listSyncExceptions(page = 1) {

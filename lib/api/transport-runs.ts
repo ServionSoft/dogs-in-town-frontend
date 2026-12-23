@@ -17,6 +17,8 @@ export type RunStop = {
 export type TransportRun = {
   date: string
   areaName: string
+  pickupWindow: string | null
+  dropoffWindow: string | null
   pickup: RunStop[]
   dropoff: RunStop[]
 }

@@ -92,6 +92,10 @@ function PaymentForm({ draft, options }: { draft: BookingDraft; options: Checkou
       setChallengeId(result.challengeId)
       return
     }
+    if (result.outcome === "requires_checkout") {
+      window.location.assign(result.checkoutUrl)
+      return
+    }
     router.replace(`/book/requested/${result.groupId}`)
   }
 

@@ -22,11 +22,11 @@ async function parseBody<T>(response: Response): Promise<ApiResponse<T>> {
 
 async function refreshAccessToken() {
   const tokens = readTokens()
-  if (!tokens?.refreshToken) return null
   const response = await fetch(`${apiBase()}/api/v1/auth/refresh`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refreshToken: tokens.refreshToken }),
+    body: JSON.stringify({ refreshToken: tokens?.refreshToken ?? "" }),
   })
   const body = await parseBody<{ accessToken: string; refreshToken: string }>(response)
   if (!body.success) {
@@ -37,7 +37,7 @@ async function refreshAccessToken() {
   return body.data.accessToken
 }
 
-export async function apiRequest<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+export async function apiRequest<T>(path: string, init: RequestInit = {}, retry = true, timeoutMs = TIMEOUT_MS): Promise<T> {
   const tokens = readTokens()
   const headers = new Headers(init.headers)
   if (!headers.has("Content-Type") && !(init.body instanceof FormData)) {
@@ -50,12 +50,12 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}, retry 
   if (activeSite) headers.set("X-Active-Site-Id", activeSite)
 
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    const response = await fetch(`${apiBase()}${path}`, { ...init, headers, signal: controller.signal })
+    const response = await fetch(`${apiBase()}${path}`, { ...init, headers, credentials: "include", signal: controller.signal })
     if (response.status === 401 && retry) {
       const next = await refreshAccessToken()
-      if (next) return apiRequest<T>(path, init, false)
+      if (next) return apiRequest<T>(path, init, false, timeoutMs)
     }
     if (response.headers.get("content-type")?.includes("text/csv")) {
       if (!response.ok) throw new ApiError("EXPORT_FAILED", "The export could not be created.")
@@ -81,4 +81,13 @@ export function apiSend<T>(path: string, method: string, body?: unknown) {
     method,
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+}
+
+export function apiUpload<T>(path: string, file: File, extra?: Record<string, string>) {
+  const body = new FormData()
+  body.append("file", file)
+  if (extra) {
+    for (const [key, value] of Object.entries(extra)) body.append(key, value)
+  }
+  return apiRequest<T>(path, { method: "POST", body })
 }

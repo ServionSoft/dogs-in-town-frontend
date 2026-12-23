@@ -1,6 +1,6 @@
 "use client"
 
-import { CircleCheckIcon, PrinterIcon, SearchXIcon } from "lucide-react"
+import { CircleCheckIcon, ClockIcon, PrinterIcon, SearchXIcon } from "lucide-react"
 import Link from "next/link"
 
 import { PageContainer } from "@/components/layout/page-container"
@@ -21,8 +21,8 @@ const NEXT_STEPS: Record<PurchaseKind, { label: string; href: string }> = {
   gift_card: { label: "Buy another gift card", href: "/gift-cards" },
 }
 
-export function PurchaseSuccess({ purchaseId }: { purchaseId: string }) {
-  const receipt = useApi(`purchase-receipt:${purchaseId}`, () => getPurchaseReceipt(purchaseId))
+export function PurchaseSuccess({ purchaseId, guestToken }: { purchaseId: string; guestToken?: string | null }) {
+  const receipt = useApi(`purchase-receipt:${purchaseId}:${guestToken ?? ""}`, () => getPurchaseReceipt(purchaseId, guestToken))
 
   return (
     <PageContainer className="max-w-2xl">
@@ -48,13 +48,17 @@ export function PurchaseSuccess({ purchaseId }: { purchaseId: string }) {
 
 function ReceiptDetails({ receipt }: { receipt: PurchaseReceipt }) {
   const next = NEXT_STEPS[receipt.kind]
+  const status = receipt.status ?? receipt.details.find((detail) => detail.label === "Status")?.value ?? "pending"
+  const complete = status === "completed"
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col items-center gap-2 text-center">
-        <CircleCheckIcon className="size-10 text-success" />
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">Payment complete</h1>
-        <p className="text-sm text-muted-foreground">We&apos;ve emailed your receipt.</p>
+        {complete ? <CircleCheckIcon className="size-10 text-success" /> : <ClockIcon className="size-10 text-muted-foreground" />}
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{complete ? "Payment complete" : "Purchase pending"}</h1>
+        <p className="text-sm text-muted-foreground">
+          {complete ? "Your purchase is recorded on your account." : "This purchase stays pending until Stripe confirms payment. No entitlement has been issued."}
+        </p>
       </div>
 
       <Card>
@@ -84,7 +88,7 @@ function ReceiptDetails({ receipt }: { receipt: PurchaseReceipt }) {
           <Separator />
           <dl className="flex flex-col gap-1.5 text-sm">
             <div className="flex justify-between gap-4 font-semibold">
-              <dt>Paid</dt>
+              <dt>{complete ? "Paid" : "Amount"}</dt>
               <dd>
                 <Money cents={receipt.amountCents} />
               </dd>
