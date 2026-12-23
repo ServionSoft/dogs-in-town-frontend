@@ -33,7 +33,7 @@ export function BookingResultView({ groupId, kind }: BookingResultViewProps) {
       <EmptyState
         icon={SearchXIcon}
         title="We couldn't find this booking"
-        description="Demo data resets when the page reloads, so new bookings disappear after a refresh."
+        description="This booking is stored on the server. If the link is old, open it from your account bookings."
         action={
           <Button render={<Link href="/book" />} nativeButton={false}>
             Make a booking

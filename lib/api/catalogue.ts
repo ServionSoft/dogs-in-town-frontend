@@ -1,49 +1,38 @@
-import { notFound, request } from "@/lib/api/client"
-import { requireCapability } from "@/lib/api/guards"
-import { isPackageOnSale, visiblePackageCategories } from "@/lib/api/package-categories"
-import { getDb } from "@/lib/mock/db"
-import { membershipRules, MEMBERSHIP_PLAN_LABELS, packageRules } from "@/lib/mock/products"
-import type { Id, ServiceCategory, Site } from "@/lib/types"
+import { apiGet } from "@/lib/api/http"
+import type {
+  AddOn,
+  GiftCardProduct,
+  Id,
+  MembershipPlan,
+  PackageCategory,
+  PackageProduct,
+  ServiceCategory,
+  Site,
+  TransportZone,
+} from "@/lib/types"
 
 export function listSites() {
-  return request(() => getDb().sites)
+  return apiGet<Site[]>("/api/v1/sites")
 }
 
 export function listCategories(options?: { siteId?: Id; includeHidden?: boolean }) {
-  return request(() => {
-    if (options?.includeHidden) requireCapability("catalogue.manage")
-    const db = getDb()
-    const site = options?.siteId
-      ? db.sites.find((candidate) => candidate.id === options.siteId)
-      : null
-    return db.categories
-      .filter((category) => options?.includeHidden || category.visible !== false)
-      .filter((category) => !site || site.categoryIds.includes(category.id))
-      .sort((a, b) => a.sortOrder - b.sortOrder)
-  })
-}
-
-function categoryDetail(match: (category: ServiceCategory) => boolean, publicOnly: boolean) {
-  const db = getDb()
-  const category = db.categories.find(match)
-  if (!category || (publicOnly && category.visible === false)) notFound("Service")
-  return {
-    category,
-    addOns: db.addOns.filter((addOn) => category.addOnIds.includes(addOn.id)),
-    sites: db.sites.filter((site) => site.categoryIds.includes(category.id)),
-  }
+  const params = new URLSearchParams()
+  if (options?.siteId) params.set("siteId", options.siteId)
+  if (options?.includeHidden) params.set("includeHidden", "true")
+  const query = params.toString()
+  return apiGet<ServiceCategory[]>(`/api/v1/services${query ? `?${query}` : ""}`)
 }
 
 export function getCategoryBySlug(slug: string) {
-  return request(() => categoryDetail((category) => category.slug === slug, true))
+  return apiGet<{ category: ServiceCategory; addOns: AddOn[]; sites: Site[] }>(`/api/v1/services/slug/${slug}`)
 }
 
 export function getCategoryById(id: Id) {
-  return request(() => categoryDetail((category) => category.id === id, false))
+  return apiGet<{ category: ServiceCategory; addOns: AddOn[]; sites: Site[] }>(`/api/v1/services/${id}`)
 }
 
 export function listAddOns() {
-  return request(() => getDb().addOns)
+  return apiGet<AddOn[]>("/api/v1/add-ons")
 }
 
 export type LocationSummary = Site & {
@@ -51,53 +40,36 @@ export type LocationSummary = Site & {
 }
 
 export function listLocations() {
-  return request<LocationSummary[]>(() => {
-    const db = getDb()
-    const categories = [...db.categories].sort((a, b) => a.sortOrder - b.sortOrder)
-    return db.sites.map((site) => ({
-      ...site,
-      services: categories
-        .filter((category) => site.categoryIds.includes(category.id))
-        .map(({ id, slug, name }) => ({ id, slug, name })),
-    }))
-  })
+  return apiGet<LocationSummary[]>("/api/v1/locations")
 }
 
 export function listPackageProducts() {
-  return request(() => getDb().packageProducts)
+  return apiGet<PackageProduct[]>("/api/v1/packages")
 }
 
 export function getPackageCatalogue() {
-  return request(() => {
-    const db = getDb()
-    return {
-      categories: visiblePackageCategories(db),
-      products: db.packageProducts.filter((product) => isPackageOnSale(db, product)),
-      rules: packageRules(db.rules),
-    }
-  })
+  return apiGet<{ categories: PackageCategory[]; products: PackageProduct[]; rules: string[] }>(
+    "/api/v1/packages/catalogue"
+  )
 }
 
 export function listMembershipPlans() {
-  return request(() => getDb().membershipPlans)
+  return apiGet<MembershipPlan[]>("/api/v1/memberships/plans")
 }
 
 export function getMembershipCatalogue() {
-  return request(() => {
-    const db = getDb()
-    return {
-      plans: db.membershipPlans,
-      planLabels: MEMBERSHIP_PLAN_LABELS,
-      rules: membershipRules(db.rules),
-      memberDiscountPercent: db.rules.memberDiscountPercent,
-    }
-  })
+  return apiGet<{
+    plans: MembershipPlan[]
+    planLabels: Record<string, string>
+    rules: string[]
+    memberDiscountPercent: number
+  }>("/api/v1/memberships/catalogue")
 }
 
 export function listGiftCardProducts() {
-  return request(() => getDb().giftCardProducts)
+  return apiGet<GiftCardProduct[]>("/api/v1/gift-cards/products")
 }
 
 export function listTransportZones() {
-  return request(() => getDb().transportZones)
+  return apiGet<TransportZone[]>("/api/v1/transport-zones")
 }

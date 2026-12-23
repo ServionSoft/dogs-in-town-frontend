@@ -92,7 +92,7 @@ function PaymentForm({ draft, options }: { draft: BookingDraft; options: Checkou
       setChallengeId(result.challengeId)
       return
     }
-    router.replace(`/book/${isRequest ? "requested" : "confirmed"}/${result.groupId}`)
+    router.replace(`/book/requested/${result.groupId}`)
   }
 
   function handleError(error: unknown) {

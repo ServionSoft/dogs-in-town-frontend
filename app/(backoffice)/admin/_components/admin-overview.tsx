@@ -126,7 +126,7 @@ export function AdminOverview() {
                 <li key={entry.id} className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0">
                   <span className="text-sm">{entry.summary}</span>
                   <span className="text-xs text-muted-foreground">
-                    {AUDIT_ACTION[entry.action].label} · {entry.actorName} · {formatDateTime(entry.createdAt)}
+                    {AUDIT_ACTION[entry.action]?.label ?? entry.action} · {entry.actorName} · {formatDateTime(entry.createdAt)}
                   </span>
                 </li>
               ))}

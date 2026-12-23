@@ -1,14 +1,5 @@
-import { notFound, paginate, request } from "@/lib/api/client"
-import {
-  accessibleSiteIds,
-  assertClientAccess,
-  assertSiteAccess,
-  effectiveClientId,
-  requireCapability,
-  requireSession,
-} from "@/lib/api/guards"
-import { getDb, type MockDb } from "@/lib/mock/db"
-import type { Client, Dog, Id } from "@/lib/types"
+import { apiGet } from "@/lib/api/http"
+import type { Client, Dog, Id, Paginated } from "@/lib/types"
 
 export type ClientListItem = {
   id: Id
@@ -30,93 +21,24 @@ export type ClientOverview = {
   membershipStatus: string | null
 }
 
-export function walletBalance(db: MockDb, clientId: Id) {
-  return db.walletEntries
-    .filter((entry) => entry.clientId === clientId)
-    .reduce((sum, entry) => sum + entry.amountCents, 0)
-}
-
-function toOverview(db: MockDb, client: Client): ClientOverview {
-  const membership = db.memberships.find(
-    (candidate) => candidate.clientId === client.id && candidate.status !== "cancelled"
-  )
-  return {
-    client,
-    dogs: db.dogs.filter((dog) => dog.clientId === client.id),
-    walletBalanceCents: walletBalance(db, client.id),
-    hasCardOnFile: db.paymentMethods.some((method) => method.clientId === client.id),
-    activePassCount: db.packagePasses.filter(
-      (pass) => pass.clientId === client.id && pass.status === "active"
-    ).length,
-    membershipStatus: membership?.status ?? null,
-  }
-}
-
-/** The signed-in client (or the client being viewed through Login On Behalf). */
 export function getMyAccount() {
-  return request(() => {
-    const session = requireSession()
-    const db = getDb()
-    const clientId = effectiveClientId(session)
-    const client = db.clients.find((candidate) => candidate.id === clientId)
-    if (!client) notFound("Account")
-    return toOverview(db, client)
-  })
+  return apiGet<ClientOverview>("/api/v1/customers/me")
 }
 
 export function searchClients(options: { query?: string; siteId?: Id; page?: number; pageSize?: number } = {}) {
-  return request(() => {
-    const session = requireCapability("clients.view")
-    const allowed = new Set(accessibleSiteIds(session))
-    if (options.siteId) assertSiteAccess(session, options.siteId)
-    const db = getDb()
-    const query = options.query?.trim().toLowerCase() ?? ""
-    const items: ClientListItem[] = db.clients
-      .filter((client) => allowed.has(client.homeSiteId))
-      .filter((client) => !options.siteId || client.homeSiteId === options.siteId)
-      .map((client) => {
-        const dogs = db.dogs.filter((dog) => dog.clientId === client.id)
-        return {
-          id: client.id,
-          name: `${client.firstName} ${client.lastName}`,
-          email: client.email,
-          phone: client.phone,
-          homeSiteId: client.homeSiteId,
-          dogNames: dogs.map((dog) => dog.name),
-          hasFlags: dogs.some((dog) => dog.flags.length > 0),
-          hasCardOnFile: db.paymentMethods.some((method) => method.clientId === client.id),
-        }
-      })
-      .filter((item) => {
-        if (!query) return true
-        return [item.name, item.email, item.phone, ...item.dogNames]
-          .join(" ")
-          .toLowerCase()
-          .includes(query)
-      })
-      .sort((a, b) => a.name.localeCompare(b.name))
-    return paginate(items, options.page, options.pageSize ?? 20)
-  })
+  const params = new URLSearchParams()
+  if (options.query) params.set("query", options.query)
+  if (options.siteId) params.set("siteId", options.siteId)
+  if (options.page) params.set("page", String(options.page))
+  if (options.pageSize) params.set("pageSize", String(options.pageSize))
+  const query = params.toString()
+  return apiGet<Paginated<ClientListItem>>(`/api/v1/customers${query ? `?${query}` : ""}`)
 }
 
 export function getClientOverview(clientId: Id) {
-  return request(() => {
-    const session = requireSession()
-    assertClientAccess(session, clientId)
-    const db = getDb()
-    const client = db.clients.find((candidate) => candidate.id === clientId)
-    if (!client) notFound("Client")
-    return toOverview(db, client)
-  })
+  return apiGet<ClientOverview>(`/api/v1/customers/${clientId}`)
 }
 
 export function getDog(dogId: Id) {
-  return request(() => {
-    const session = requireSession()
-    const db = getDb()
-    const dog = db.dogs.find((candidate) => candidate.id === dogId)
-    if (!dog) notFound("Dog")
-    assertClientAccess(session, dog.clientId)
-    return dog
-  })
+  return apiGet<Dog>(`/api/v1/dogs/${dogId}`)
 }

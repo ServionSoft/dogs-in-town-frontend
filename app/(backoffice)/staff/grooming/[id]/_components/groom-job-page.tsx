@@ -40,6 +40,7 @@ function Job({
   const [extraId, setExtraId] = useState<string | null>(null)
   const [photoName, setPhotoName] = useState(detail.haircutPhotoName ?? "")
   const [photoUrl, setPhotoUrl] = useState<string | null>(detail.haircutPhotoUrl)
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [pending, setPending] = useState(false)
 
   async function run(action: () => Promise<unknown>, message: string) {
@@ -149,7 +150,7 @@ function Job({
         <Card>
           <CardHeader>
             <CardTitle>Haircut photo</CardTitle>
-            <CardDescription>JPG, PNG or WebP, up to 5 MB. Kept in this session until the backend stores photos.</CardDescription>
+            <CardDescription>JPG, PNG or WebP, up to 5 MB.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <PhotoField
@@ -160,14 +161,15 @@ function Job({
               retainPreview
               onChange={setPhotoName}
               onPreviewUrl={setPhotoUrl}
+              onFile={setPhotoFile}
             />
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
-                disabled={pending || !photoUrl || !photoName}
+                disabled={pending || !photoFile}
                 onClick={() =>
-                  photoUrl && photoName
-                    ? void run(() => saveHaircutPhoto(detail.id, { fileName: photoName, previewUrl: photoUrl }), "Haircut photo saved")
+                  photoFile
+                    ? void run(() => saveHaircutPhoto(detail.id, { fileName: photoName, previewUrl: photoUrl ?? "", file: photoFile }), "Haircut photo saved")
                     : undefined
                 }
               >

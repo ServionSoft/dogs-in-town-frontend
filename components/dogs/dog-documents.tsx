@@ -106,7 +106,7 @@ export function DogDocuments({ dog, onChanged }: { dog: Dog; onChanged: () => vo
         <DocumentField
           id={`dog-document-${dog.id}`}
           label="Add a document"
-          description="The file stays in this browser session until the backend stores it."
+          description="PDF, JPG, PNG or WebP. Up to 8 documents."
           disabled={pending}
           onChosen={setChosen}
         />

@@ -21,6 +21,7 @@ type PhotoFieldProps = {
   onChange: (fileName: string) => void
   /** Receives the blob preview URL, or null when the file is cleared. */
   onPreviewUrl?: (url: string | null) => void
+  onFile?: (file: File | null) => void
   /** Keep the preview URL alive after unmount, so it can be shown elsewhere this session. */
   retainPreview?: boolean
 }
@@ -33,6 +34,7 @@ export function PhotoField({
   existingUrl,
   onChange,
   onPreviewUrl,
+  onFile,
   retainPreview,
 }: PhotoFieldProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(existingUrl ?? null)
@@ -70,12 +72,14 @@ export function PhotoField({
     setPending(true)
     showPreview(URL.createObjectURL(file))
     onChange(file.name)
+    onFile?.(file)
     setPending(false)
   }
 
   function clear() {
     showPreview(null)
     onChange("")
+    onFile?.(null)
     if (inputRef.current) inputRef.current.value = ""
   }
 

@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { FieldGroup } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
-import { createDog, updateDog } from "@/lib/api/dogs"
+import { createDog, updateDog, uploadDogPhoto } from "@/lib/api/dogs"
 import { errorMessage } from "@/lib/api/errors"
 import { todaySydney } from "@/lib/format"
 import { INTRO_STATUS } from "@/lib/status"
@@ -71,6 +71,7 @@ type DogProfileFormProps = {
 export function DogProfileForm({ dog, emergencyContact, onSaved }: DogProfileFormProps) {
   const [failure, setFailure] = useState<string>()
   const [photoName, setPhotoName] = useState("")
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
   const form = useForm<DogProfileInput, unknown, DogProfileValues>({
     resolver: zodResolver(dogProfileSchema),
     defaultValues: dog ? valuesFrom(dog) : EMPTY,
@@ -83,6 +84,7 @@ export function DogProfileForm({ dog, emergencyContact, onSaved }: DogProfileFor
     const values = form.getValues()
     try {
       const saved = dog ? await updateDog(dog.id, values) : await createDog(values)
+      if (photoFile) await uploadDogPhoto(saved.id, photoFile)
       toast.success(dog ? `${saved.name} updated` : `${saved.name} added`)
       onSaved(saved)
     } catch (error) {
@@ -124,10 +126,11 @@ export function DogProfileForm({ dog, emergencyContact, onSaved }: DogProfileFor
             <PhotoField
               id="dog-photo"
               label="Photo"
-              description="Shown on your dog's card. It stays in this browser session only."
+              description="Shown on your dog's card."
               value={photoName}
               retainPreview
               onChange={setPhotoName}
+              onFile={setPhotoFile}
               existingUrl={dog?.photoUrl}
               onPreviewUrl={(url) => form.setValue("photoUrl", url, { shouldDirty: true })}
             />

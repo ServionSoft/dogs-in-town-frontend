@@ -32,7 +32,7 @@ type AuditRow = {
 const COLUMNS: Column<AuditRow>[] = [
   { key: "when", header: "When", cell: (row) => formatDateTime(row.createdAt) },
   { key: "actor", header: "Actor", cell: (row) => row.actorName },
-  { key: "action", header: "Action", cell: (row) => <Badge variant="secondary">{AUDIT_ACTION[row.action].label}</Badge> },
+  { key: "action", header: "Action", cell: (row) => <Badge variant="secondary">{AUDIT_ACTION[row.action]?.label ?? row.action}</Badge> },
   {
     key: "entity",
     header: "Entity",
@@ -81,7 +81,7 @@ export function AuditPage() {
       const siteName = new Map(filters.data?.sites.map((site) => [site.id, site.name]) ?? [])
       const header = ["When", "Actor", "Action", "Entity", "Entity id", "Site", "Summary"]
       const lines = all.items.map((row) =>
-        [formatDateTime(row.createdAt), row.actorName, AUDIT_ACTION[row.action].label, row.entityType, row.entityId, row.siteId ? siteName.get(row.siteId) ?? row.siteId : "", row.summary]
+        [formatDateTime(row.createdAt), row.actorName, AUDIT_ACTION[row.action]?.label ?? row.action, row.entityType, row.entityId, row.siteId ? siteName.get(row.siteId) ?? row.siteId : "", row.summary]
           .map(csvCell)
           .join(",")
       )

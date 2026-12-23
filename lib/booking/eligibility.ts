@@ -1,12 +1,19 @@
 import { ageInYears } from "@/lib/format"
-import { getDb } from "@/lib/mock/db"
-import type { Dog, IsoDate, ServiceCategory } from "@/lib/types"
+import type { CatalogueRules, Dog, IsoDate, ServiceCategory } from "@/lib/types"
 
 export type EligibilityStatus = "eligible" | "warning" | "blocked"
 
 export type DogEligibility = { status: EligibilityStatus; reasons: string[] }
 
-/** Business rules from the SOW catalogue; the booking service re-runs this before creating bookings. */
+let rules: Pick<CatalogueRules, "groomingSeniorAge" | "groomingEntireMaleKg"> = {
+  groomingSeniorAge: 10,
+  groomingEntireMaleKg: 25,
+}
+
+export function setEligibilityRules(next: Pick<CatalogueRules, "groomingSeniorAge" | "groomingEntireMaleKg">) {
+  rules = next
+}
+
 export function dogEligibility(category: ServiceCategory, dog: Dog, today: IsoDate): DogEligibility {
   const blocked: string[] = []
   const warnings: string[] = []
@@ -26,7 +33,6 @@ export function dogEligibility(category: ServiceCategory, dog: Dog, today: IsoDa
     blocked.push(`This service is for dogs over ${category.minWeightKg} kg. ${dog.name} is ${dog.weightKg} kg.`)
   }
   if (category.serviceLine === "grooming") {
-    const rules = getDb().rules
     if (ageInYears(dog.birthDate, today) >= rules.groomingSeniorAge) {
       warnings.push(
         `${dog.name} is over ${rules.groomingSeniorAge}. Contact the team before the groom. You can still continue.`

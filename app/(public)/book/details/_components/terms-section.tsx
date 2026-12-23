@@ -1,6 +1,7 @@
 "use client"
 
 import { HourglassIcon } from "lucide-react"
+import { useEffect, useState } from "react"
 import { Controller, type Control } from "react-hook-form"
 import { z } from "zod"
 
@@ -8,7 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { generalTerms, type Consent } from "@/lib/booking/consents"
+import { generalTerms, loadTerms, type Consent } from "@/lib/booking/consents"
 import type { ServiceCategory } from "@/lib/types"
 
 export type Consents = Record<string, boolean>
@@ -31,6 +32,10 @@ type TermsSectionProps = {
 }
 
 export function TermsSection({ category, consents, control }: TermsSectionProps) {
+  const [terms, setTerms] = useState<string[]>(generalTerms())
+  useEffect(() => {
+    void loadTerms().then(() => setTerms(generalTerms()))
+  }, [])
   return (
     <>
       {category.flow === "request" ? (
@@ -51,7 +56,7 @@ export function TermsSection({ category, consents, control }: TermsSectionProps)
         </CardHeader>
         <CardContent>
           <ul className="flex list-disc flex-col gap-1.5 pl-4 text-sm text-muted-foreground">
-            {[...category.rules, ...generalTerms()].map((rule) => (
+            {[...category.rules, ...terms].map((rule) => (
               <li key={rule}>{rule}</li>
             ))}
           </ul>

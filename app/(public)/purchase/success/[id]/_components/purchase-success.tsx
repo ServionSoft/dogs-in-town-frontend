@@ -30,7 +30,7 @@ export function PurchaseSuccess({ purchaseId }: { purchaseId: string }) {
         <EmptyState
           icon={SearchXIcon}
           title="We couldn't find this purchase"
-          description="Demo data resets when the page reloads, so new purchases disappear after a refresh."
+          description="Online purchases stay pending until Stripe is connected, so a receipt appears only after a real payment."
           action={
             <Button render={<Link href="/packages" />} nativeButton={false}>
               See packages

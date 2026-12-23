@@ -20,14 +20,19 @@ npm run dev
 
 Copy values from `.env.example` into `.env.local`. Do not commit `.env` or `.env.local`.
 
+The portal calls the Express API. Start that API before using sign-in, catalogue or account pages.
+
 ## Env vars
 
 See `.env.example`:
 
+- `NEXT_PUBLIC_API_BASE_URL`
 - `NEXT_PUBLIC_WHATSAPP_NUMBER`
 - `NEXT_PUBLIC_MAIN_SITE_URL`
 - `NEXT_PUBLIC_SHOP_URL`
 - `NEXT_PUBLIC_TERMS_URL`
+
+Backend setup lives in the `dogs-in-town-backend` repository.
 
 ## Scripts
 

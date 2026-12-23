@@ -1,7 +1,20 @@
 import { z } from "zod"
 
-import { getDb, type MockDb } from "@/lib/mock/db"
 import type { Dog, Id, IntakeQuestion, ServiceCategory } from "@/lib/types"
+
+type BookingHistory = {
+  clientId: Id
+  dogId: Id | null
+  categoryId: Id
+  createdAt: string
+  formAnswers: Record<string, string>
+}
+
+type FormDb = {
+  categories: Pick<ServiceCategory, "id" | "serviceLine">[]
+  bookings: BookingHistory[]
+  intakeQuestions: IntakeQuestion[]
+}
 
 export type QuestionKind = IntakeQuestion["kind"]
 
@@ -33,7 +46,7 @@ type LabelAnswers = Record<string, string>
 export type PreviousAnswers = { byDog: Record<Id, LabelAnswers>; latest: LabelAnswers }
 
 /** Most recent answers for this service line, so returning clients don't retype them. */
-export function previousAnswers(db: MockDb, clientId: Id, serviceLine: ServiceCategory["serviceLine"]): PreviousAnswers {
+export function previousAnswers(db: FormDb, clientId: Id, serviceLine: ServiceCategory["serviceLine"]): PreviousAnswers {
   const lineCategoryIds = new Set(
     db.categories.filter((category) => category.serviceLine === serviceLine).map((category) => category.id)
   )
@@ -88,9 +101,7 @@ export function formSectionsFor(
   saved: Record<string, string>,
   previous: PreviousAnswers = NO_PREVIOUS
 ): FormSection[] {
-  const questions = getDb()
-    .intakeQuestions.filter((question) => question.serviceLine === category.serviceLine && !question.hidden)
-    .sort((a, b) => a.sortOrder - b.sortOrder)
+  const questions = (category as ServiceCategory & { intakeQuestions?: IntakeQuestion[] }).intakeQuestions ?? []
   const shared = questions.filter((question) => question.perBooking)
   const perDog = questions.filter((question) => !question.perBooking)
   const sections: FormSection[] = []

@@ -30,7 +30,7 @@ export function UsersPage() {
   const sites = useApi("admin-user-sites", listSites)
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Users" description="Invite, role, site access and deactivate. An invitation email is queued. The shared demo password is the sign-in password." />
+      <PageHeader title="Users" description="Invite, role, site access and deactivate. Invitation email is not sent yet, and a new staff row cannot sign in until an auth account exists." />
       <QueryState data={sites.data} loading={sites.loading} error={sites.error} onRetry={sites.reload}>
         {(siteRows) => (
           <>
@@ -78,7 +78,7 @@ function Invite({ sites, onSaved }: { sites: Site[]; onSaved: () => void }) {
     setPending(true)
     try {
       await inviteStaffUser({ name, email, role, siteIds, active: true })
-      toast.success(`Invitation email queued for ${email}. They sign in with the shared demo password.`)
+      toast.success(`Staff record saved for ${email}. Invitation email is not sent yet.`)
       setName("")
       setEmail("")
       onSaved()
@@ -92,7 +92,7 @@ function Invite({ sites, onSaved }: { sites: Site[]; onSaved: () => void }) {
   return (
     <AdminSection
       title="Invite a team member"
-      description="They get an email and sign in with the shared demo password."
+      description="Creates a staff record. Sign-in still needs an auth account and is not emailed yet."
       footer={
         <Button disabled={pending} onClick={() => void invite()}>
           Send invite

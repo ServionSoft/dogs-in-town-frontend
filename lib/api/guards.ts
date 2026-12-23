@@ -1,5 +1,4 @@
 import { ApiError, forbidden } from "@/lib/api/client"
-import { getDb } from "@/lib/mock/db"
 import { can, type Capability } from "@/lib/permissions"
 import { readSession } from "@/lib/session"
 import type { Id, Session } from "@/lib/types"
@@ -16,17 +15,15 @@ export function requireCapability(capability: Capability): Session {
   return session
 }
 
-/** Sites a staff member may see; admins and all-site managers see every site. */
 export function accessibleSiteIds(session: Session): Id[] {
-  if (session.role === "admin") return getDb().sites.map((site) => site.id)
   return session.siteIds
 }
 
 export function assertSiteAccess(session: Session, siteId: Id) {
+  if (session.role === "admin") return
   if (!accessibleSiteIds(session).includes(siteId)) forbidden()
 }
 
-/** The client whose data a client-facing call acts on (self, or impersonated by staff). */
 export function effectiveClientId(session: Session): Id {
   if (session.role === "client") return session.userId
   if (session.impersonatingClientId) return session.impersonatingClientId

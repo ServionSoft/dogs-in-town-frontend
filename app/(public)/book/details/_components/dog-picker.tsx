@@ -2,7 +2,7 @@
 
 import { DogIcon, PlusIcon } from "lucide-react"
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { ChoiceCard } from "@/components/booking/choice-card"
 import { EligibilityReasons } from "@/components/booking/eligibility-reasons"
@@ -13,7 +13,9 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field"
 import { INTRO_BOOKING_PATH } from "@/lib/booking/draft"
-import { dogEligibility } from "@/lib/booking/eligibility"
+import { dogEligibility, setEligibilityRules } from "@/lib/booking/eligibility"
+import { apiGet } from "@/lib/api/http"
+import type { CatalogueRules } from "@/lib/types"
 import { sizeMismatch } from "@/lib/booking/quote"
 import { todaySydney } from "@/lib/format"
 import type { Dog, Id, ServiceCategory, ServiceVariant } from "@/lib/types"
@@ -28,6 +30,9 @@ type DogPickerProps = {
 
 export function DogPicker({ category, variant, dogs: loadedDogs, selected, onChange }: DogPickerProps) {
   const today = todaySydney()
+  useEffect(() => {
+    void apiGet<CatalogueRules>("/api/v1/catalogue-rules").then(setEligibilityRules).catch(() => undefined)
+  }, [])
   const [addedDogs, setAddedDogs] = useState<Dog[]>([])
   const dogs = [...loadedDogs, ...addedDogs]
   const required = variant.dogCount

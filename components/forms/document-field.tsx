@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { DOG_DOCUMENT_ACCEPT, DOG_DOCUMENT_TYPES, MAX_DOG_DOCUMENT_BYTES } from "@/lib/validation/dog-document"
 
 export type ChosenDocument = {
+  file: File
   fileName: string
   mimeType: (typeof DOG_DOCUMENT_TYPES)[number]
   sizeBytes: number
@@ -52,6 +53,7 @@ export function DocumentField({ id, label, description, disabled, onChosen }: Do
     setPending(true)
     const previewUrl = URL.createObjectURL(file)
     const next = {
+      file,
       fileName: file.name,
       mimeType: file.type as ChosenDocument["mimeType"],
       sizeBytes: file.size,

@@ -1,14 +1,23 @@
+import { apiGet } from "@/lib/api/http"
 import { formatMoney } from "@/lib/format"
-import { getDb } from "@/lib/mock/db"
 import type { ServiceCategory } from "@/lib/types"
 
+let cachedVersion = ""
+let cachedParagraphs: string[] = []
+
+export async function loadTerms() {
+  const terms = await apiGet<{ currentVersion: string; versions: { version: string; paragraphs: string[] }[] }>("/api/v1/terms")
+  cachedVersion = terms.currentVersion
+  cachedParagraphs = terms.versions.find((version) => version.version === terms.currentVersion)?.paragraphs ?? []
+  return terms
+}
+
 export function currentTermsVersion() {
-  return getDb().currentTermsVersion
+  return cachedVersion
 }
 
 export function generalTerms() {
-  const db = getDb()
-  return db.termsVersions.find((version) => version.version === db.currentTermsVersion)?.paragraphs ?? []
+  return cachedParagraphs
 }
 
 export type Consent = { id: string; label: string; required: boolean; href?: string }
