@@ -7,7 +7,6 @@ import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { AuthCard } from "@/components/auth/auth-card"
-import { showDevCode } from "@/components/auth/dev-code"
 import { useCompleteSignIn } from "@/components/auth/use-complete-sign-in"
 import { useResendCooldown } from "@/components/auth/use-resend-cooldown"
 import { FormError } from "@/components/forms/form-error"
@@ -44,8 +43,7 @@ export function VerifyCodeForm({ email, nextPath }: VerifyCodeFormProps) {
   async function handleResend() {
     setResending(true)
     try {
-      const { devCode } = await requestSignInCode({ email })
-      showDevCode(devCode, "sign-in code")
+      await requestSignInCode({ email })
       toast.success("If that email has an account, a new code is on its way.")
       cooldown.restart()
     } catch (error) {

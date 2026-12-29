@@ -148,7 +148,7 @@ export const zoneSchema = z.object({
 })
 
 export const staffSchema = z.object({
-  role: z.enum(["front_desk", "groomer", "driver", "manager", "admin"]),
+  role: z.string().trim().min(2).max(40),
   siteIds: z.array(z.string()).min(1, "Choose at least one site."),
   active: z.boolean(),
 })

@@ -3,6 +3,7 @@ import { Fredoka, Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
 import { TrackingScripts } from "@/components/analytics/tracking"
+import { SettingsLoader } from "@/components/platform/settings-loader"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -50,7 +51,7 @@ export default function RootLayout({
         <TrackingScripts />
         <ThemeProvider defaultTheme="light">
           <TooltipProvider>
-            {children}
+            <SettingsLoader>{children}</SettingsLoader>
             <Toaster position="top-center" />
           </TooltipProvider>
         </ThemeProvider>

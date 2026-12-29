@@ -66,7 +66,7 @@ export const INTEGRATION_HEALTH: Record<IntegrationHealth, StatusMeta> = {
   not_connected: { label: "Not connected", tone: "muted" },
 }
 
-export const AUDIT_ACTION: Record<AuditAction, { label: string }> = {
+export const AUDIT_ACTION: Record<string, { label: string }> = {
   "login_on_behalf.start": { label: "Login on behalf started" },
   "login_on_behalf.end": { label: "Login on behalf ended" },
   "booking.confirm": { label: "Booking confirmed" },
@@ -87,6 +87,36 @@ export const AUDIT_ACTION: Record<AuditAction, { label: string }> = {
   "coupon.create": { label: "Coupon created" },
   "coupon.update": { label: "Coupon updated" },
   "coupon.toggle": { label: "Coupon turned on or off" },
+  "auth.login": { label: "Signed in" },
+  "auth.logout": { label: "Signed out" },
+  "auth.register": { label: "Customer registered" },
+  "auth.password_change": { label: "Password changed" },
+  "auth.password_reset": { label: "Password reset" },
+  "auth.verify_email": { label: "Email verified" },
+  "auth.recover": { label: "Account recovered" },
+  "auth.staff_invite_accept": { label: "Staff invite accepted" },
+  "client.activate": { label: "Client activated" },
+  "client.deactivate": { label: "Client deactivated" },
+  "dog.intro_status": { label: "Intro status updated" },
+  "dog.flag_add": { label: "Dog flag added" },
+  "dog.flag_remove": { label: "Dog flag removed" },
+  "file.document_delete": { label: "Document deleted" },
+  "file.soft_delete": { label: "File soft-deleted" },
+  "file.purge": { label: "File purged" },
+  "settings.update": { label: "Settings updated" },
+  "settings.logo": { label: "Logo updated" },
+  "email.test": { label: "Test email sent" },
+  "email.template_update": { label: "Email template updated" },
+  "notification.retry": { label: "Notification retried" },
+  "notification.bulk_retry": { label: "Failed notifications retried" },
+  "security.session_revoke": { label: "Session revoked" },
+  "security.unlock": { label: "Account unlocked" },
+  "security.revoke_others": { label: "Other sessions revoked" },
+  "job.run": { label: "Job run manually" },
+  "roles.update": { label: "Role capabilities updated" },
+  "roles.custom_create": { label: "Custom role created" },
+  "staff.invite": { label: "Staff invited" },
+  "staff.invite_resend": { label: "Staff invite resent" },
 }
 
 export type PackageCouponStatus = "active" | "off" | "expired" | "used_up"

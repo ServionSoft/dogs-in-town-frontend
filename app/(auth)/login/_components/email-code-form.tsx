@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 
-import { showDevCode } from "@/components/auth/dev-code"
 import { FormError } from "@/components/forms/form-error"
 import { FormTextField } from "@/components/forms/form-text-field"
 import { Button } from "@/components/ui/button"
@@ -34,8 +33,7 @@ export function EmailCodeForm({ nextPath, initialEmail }: EmailCodeFormProps) {
   async function onSubmit(values: EmailOnlyInput) {
     setFailure(undefined)
     try {
-      const { devCode } = await requestSignInCode(values)
-      showDevCode(devCode, "sign-in code")
+      await requestSignInCode(values)
       router.push(verifyPath(values.email.trim().toLowerCase(), nextPath))
     } catch (error) {
       setFailure(errorMessage(error))

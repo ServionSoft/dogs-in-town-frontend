@@ -7,7 +7,6 @@ import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import { AuthCard } from "@/components/auth/auth-card"
-import { showDevCode } from "@/components/auth/dev-code"
 import { useResendCooldown } from "@/components/auth/use-resend-cooldown"
 import { FormError } from "@/components/forms/form-error"
 import { FormTextField } from "@/components/forms/form-text-field"
@@ -51,8 +50,7 @@ function EmailStep({ initialEmail, onCodeSent }: { initialEmail: string; onCodeS
   async function onSubmit(values: EmailOnlyInput) {
     setFailure(null)
     try {
-      const { devCode } = await requestClaimCode(values)
-      showDevCode(devCode, "verification code")
+      await requestClaimCode(values)
       onCodeSent(values.email.trim().toLowerCase())
     } catch (error) {
       setFailure({ code: errorCode(error), message: errorMessage(error) })
@@ -118,8 +116,7 @@ function SetPasswordStep({ email, onChangeEmail }: { email: string; onChangeEmai
 
   async function handleResend() {
     try {
-      const { devCode } = await requestClaimCode({ email })
-      showDevCode(devCode, "verification code")
+      await requestClaimCode({ email })
       toast.success("A new code is on its way.")
       cooldown.restart()
     } catch (error) {

@@ -31,9 +31,8 @@ export function ForgotPasswordForm() {
     setFailure(undefined)
     try {
       const email = values.email.trim().toLowerCase()
-      const { devCode } = await requestPasswordReset(values)
-      const devLink = devCode ? `/reset-password?${new URLSearchParams({ email, code: devCode }).toString()}` : null
-      setSent({ email, devLink })
+      await requestPasswordReset(values)
+      setSent({ email, devLink: null })
     } catch (error) {
       setFailure(errorMessage(error))
     }

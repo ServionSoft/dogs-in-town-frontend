@@ -1,5 +1,4 @@
 import type { Role, Session } from "@/lib/types"
-import { roleCapabilityOverride, type StaffRole } from "@/lib/role-access"
 import { readSession } from "@/lib/session"
 
 export type Capability =
@@ -24,62 +23,13 @@ export type Capability =
   | "users.manage"
   | "integrations.view"
   | "audit.view"
-
-const ROLE_CAPABILITIES: Record<Exclude<Role, "client">, Capability[]> = {
-  front_desk: [
-    "bookings.view",
-    "bookings.confirm",
-    "bookings.check_in",
-    "bookings.add_extras",
-    "payments.charge_balance",
-    "clients.view",
-    "grooming.view",
-    "transport.view",
-    "reports.view",
-  ],
-  groomer: ["bookings.view", "bookings.add_extras", "grooming.view"],
-  driver: ["transport.view"],
-  manager: [
-    "bookings.view",
-    "bookings.confirm",
-    "bookings.check_in",
-    "bookings.add_extras",
-    "payments.charge_balance",
-    "payments.refund",
-    "payments.approve_over_limit",
-    "wallet.adjust",
-    "approvals.decide",
-    "clients.view",
-    "login_on_behalf",
-    "grooming.view",
-    "transport.view",
-    "reports.view",
-    "audit.view",
-  ],
-  admin: [
-    "bookings.view",
-    "bookings.confirm",
-    "bookings.check_in",
-    "bookings.add_extras",
-    "payments.charge_balance",
-    "payments.refund",
-    "payments.custom_charge",
-    "payments.approve_over_limit",
-    "wallet.adjust",
-    "approvals.decide",
-    "clients.view",
-    "login_on_behalf",
-    "grooming.view",
-    "transport.view",
-    "reports.view",
-    "reports.all_sites",
-    "catalogue.manage",
-    "coupons.manage",
-    "users.manage",
-    "integrations.view",
-    "audit.view",
-  ],
-}
+  | "settings.manage"
+  | "email.manage"
+  | "notifications.manage"
+  | "security.manage"
+  | "files.manage"
+  | "jobs.manage"
+  | "health.view"
 
 export function can(role: Role | null | undefined, capability: Capability) {
   if (!role || role === "client") return false
@@ -87,20 +37,7 @@ export function can(role: Role | null | undefined, capability: Capability) {
   if (session?.role === role && Array.isArray(session.capabilities)) {
     return session.capabilities.includes(capability)
   }
-  const override = roleCapabilityOverride()
-  const list = override?.[role] ?? ROLE_CAPABILITIES[role]
-  return list.includes(capability)
-}
-
-export function capabilityMatrix() {
-  const override = roleCapabilityOverride()
-  return (Object.keys(ROLE_CAPABILITIES) as StaffRole[]).reduce(
-    (map, role) => {
-      map[role] = [...(override?.[role] ?? ROLE_CAPABILITIES[role])]
-      return map
-    },
-    {} as Record<StaffRole, Capability[]>
-  )
+  return false
 }
 
 export const CAPABILITY_LABELS: Record<Capability, string> = {
@@ -125,6 +62,13 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   "users.manage": "Manage users",
   "integrations.view": "View integrations",
   "audit.view": "View the audit log",
+  "settings.manage": "Manage general settings",
+  "email.manage": "Manage email",
+  "notifications.manage": "Manage notifications",
+  "security.manage": "Manage security",
+  "files.manage": "Manage files",
+  "jobs.manage": "Manage jobs",
+  "health.view": "View system health",
 }
 
 export function isStaffRole(role: Role | null | undefined): role is Exclude<Role, "client"> {
@@ -136,7 +80,7 @@ export function canActAsClient(session: Session) {
   return session.role === "client" || session.impersonatingClientId !== null
 }
 
-export const ROLE_LABELS: Record<Role, string> = {
+export const ROLE_LABELS: Record<string, string> = {
   client: "Client",
   front_desk: "Front desk",
   groomer: "Groomer",

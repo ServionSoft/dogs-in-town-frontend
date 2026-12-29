@@ -1,7 +1,6 @@
 "use client"
 
-import { ChevronsUpDownIcon, LogOutIcon, MoonIcon, RepeatIcon, SunIcon } from "lucide-react"
-import Link from "next/link"
+import { ChevronsUpDownIcon, LogOutIcon, MoonIcon, SunIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 
@@ -19,7 +18,6 @@ import { SidebarMenuButton } from "@/components/ui/sidebar"
 import { useSession } from "@/hooks/use-session"
 import { signOut } from "@/lib/api/auth"
 import { initials } from "@/lib/format"
-import { DEMO_ACCOUNTS_PATH } from "@/lib/navigation"
 import { ROLE_LABELS } from "@/lib/permissions"
 
 export function UserMenu() {
@@ -51,10 +49,6 @@ export function UserMenu() {
           <DropdownMenuItem onClick={() => setTheme(dark ? "light" : "dark")}>
             {dark ? <SunIcon /> : <MoonIcon />}
             {dark ? "Light mode" : "Dark mode"}
-          </DropdownMenuItem>
-          <DropdownMenuItem render={<Link href={DEMO_ACCOUNTS_PATH} />}>
-            <RepeatIcon />
-            Switch account
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

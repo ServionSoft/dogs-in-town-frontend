@@ -13,19 +13,28 @@ const PAYMENT_TYPE_LABELS: Record<PaymentType, string> = {
   custom: "Custom charge",
 }
 
-export const BUSINESS_TIME_ZONE = "Australia/Sydney"
-const LOCALE = "en-AU"
+export let BUSINESS_TIME_ZONE = "Australia/Sydney"
+let LOCALE = "en-AU"
+let CURRENCY = "AUD"
 
-const currencyFormatter = new Intl.NumberFormat(LOCALE, {
+let currencyFormatter = new Intl.NumberFormat(LOCALE, {
   style: "currency",
-  currency: "AUD",
+  currency: CURRENCY,
 })
 
-const wholeCurrencyFormatter = new Intl.NumberFormat(LOCALE, {
+let wholeCurrencyFormatter = new Intl.NumberFormat(LOCALE, {
   style: "currency",
-  currency: "AUD",
+  currency: CURRENCY,
   maximumFractionDigits: 0,
 })
+
+export function applyPublicSettings(settings: { timezone?: string; locale?: string; currency?: string }) {
+  BUSINESS_TIME_ZONE = settings.timezone || BUSINESS_TIME_ZONE
+  LOCALE = settings.locale || LOCALE
+  CURRENCY = settings.currency || CURRENCY
+  currencyFormatter = new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY })
+  wholeCurrencyFormatter = new Intl.NumberFormat(LOCALE, { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 })
+}
 
 export function formatMoney(cents: Cents, options?: { whole?: boolean }) {
   const dollars = cents / 100

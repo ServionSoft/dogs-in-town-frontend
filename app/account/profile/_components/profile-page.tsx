@@ -17,7 +17,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { FieldGroup } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { useApi } from "@/hooks/use-api"
-import { changeMyPassword, deactivateMyAccount, updateMyProfile } from "@/lib/api/account-actions"
+import { changeMyPassword, deactivateMyAccount, listMySessions, revokeOtherSessions, updateMyProfile } from "@/lib/api/account-actions"
 import { signOut } from "@/lib/api/auth"
 import { listSites } from "@/lib/api/catalogue"
 import { getMyAccount } from "@/lib/api/clients"
@@ -137,6 +137,7 @@ function ProfileForm({ client, sites, onSaved }: { client: Client; sites: { id: 
         </Button>
       </form>
       <PasswordCard />
+      <SessionsCard />
       <DeactivateCard />
     </>
   )
@@ -175,6 +176,50 @@ function DeactivateCard() {
   )
 }
 
+function SessionsCard() {
+  const sessions = useApi("my-sessions", listMySessions)
+  const [pending, setPending] = useState(false)
+
+  async function revokeOthers() {
+    setPending(true)
+    try {
+      await revokeOtherSessions()
+      toast.success("Other sessions signed out")
+      sessions.reload()
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Sessions</CardTitle>
+        <CardDescription>Devices signed in to this account. Tokens are never shown.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <QueryState data={sessions.data} loading={sessions.loading} error={sessions.error} onRetry={sessions.reload}>
+          {(rows) => (
+            <ul className="flex flex-col gap-2 text-sm">
+              {rows.filter((row) => !row.revokedAt).map((row) => (
+                <li key={row.id}>
+                  {row.current ? "This device" : row.userAgent || "Unknown device"}
+                  {row.ipAddress ? ` · ${row.ipAddress}` : ""}
+                </li>
+              ))}
+            </ul>
+          )}
+        </QueryState>
+        <Button type="button" variant="outline" className="self-start" disabled={pending} onClick={() => void revokeOthers()}>
+          Sign out other devices
+        </Button>
+      </CardContent>
+    </Card>
+  )
+}
+
 function PasswordCard() {
   const [failure, setFailure] = useState<string>()
   const form = useForm<ChangePasswordInput>({
@@ -186,8 +231,9 @@ function PasswordCard() {
     setFailure(undefined)
     try {
       await changeMyPassword(values)
-      toast.success("Password updated")
+      toast.success("Password updated. Sign in again.")
       form.reset()
+      window.location.href = "/login"
     } catch (error) {
       setFailure(errorMessage(error))
     }

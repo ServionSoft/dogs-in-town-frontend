@@ -17,8 +17,8 @@ describe("phase 1 frontend contracts", () => {
     expect(billing.upcoming[0]?.cents).toBe(7000)
   })
 
-  it("falls back to role capabilities when no session is stored", () => {
-    expect(can("admin", "catalogue.manage")).toBe(true)
+  it("does not grant capabilities without a backend session matrix", () => {
+    expect(can("admin", "catalogue.manage")).toBe(false)
     expect(can("front_desk", "catalogue.manage")).toBe(false)
     expect(can("client", "bookings.view")).toBe(false)
   })

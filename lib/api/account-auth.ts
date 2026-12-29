@@ -1,5 +1,5 @@
 import { apiSend } from "@/lib/api/http"
-import { writeSession, writeTokens } from "@/lib/session"
+import { writeSession } from "@/lib/session"
 import type { Session } from "@/lib/types"
 import type {
   EmailOnlyInput,
@@ -11,10 +11,9 @@ import type {
 
 export type CodeRequestResult = { devCode: string | null }
 
-type AuthPayload = { session: Session; accessToken: string; refreshToken: string }
+type AuthPayload = { session: Session }
 
 function storeAuth(payload: AuthPayload) {
-  writeTokens({ accessToken: payload.accessToken, refreshToken: payload.refreshToken })
   writeSession(payload.session)
   return payload.session
 }

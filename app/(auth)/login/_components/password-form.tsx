@@ -40,14 +40,6 @@ export function PasswordForm({ nextPath, initialEmail }: PasswordFormProps) {
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
       <FieldGroup>
         <FormError message={failure?.message}>
-          {failure?.code === "ACCOUNT_NOT_CLAIMED" ? (
-            <>
-              {" "}
-              <Link href={`/claim?email=${encodeURIComponent(email)}`} className="font-medium underline">
-                Claim your account
-              </Link>
-            </>
-          ) : null}
           {failure?.code === "ACCOUNT_DISABLED" ? (
             <>
               {" "}

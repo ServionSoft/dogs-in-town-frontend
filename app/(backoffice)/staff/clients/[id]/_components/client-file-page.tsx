@@ -161,7 +161,7 @@ function File({ client, onChanged }: { client: Awaited<ReturnType<typeof getStaf
               rows={3}
             />
             {failure ? <p className="text-sm text-destructive">{failure}</p> : null}
-            <Button className="self-start" disabled={pending || reason.trim().length < 5} onClick={() => void startBehalf()}>
+            <Button className="self-start" disabled={pending || reason.trim().length < 8} onClick={() => void startBehalf()}>
               Open their account
             </Button>
           </CardContent>

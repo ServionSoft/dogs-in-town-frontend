@@ -11,6 +11,14 @@ export function changeMyPassword(input: ChangePasswordInput) {
   return apiSend<{ updated: true }>("/api/v1/auth/password", "POST", input)
 }
 
+export function listMySessions() {
+  return apiGet<{ id: string; userAgent: string | null; ipAddress: string | null; createdAt: string; lastSeenAt: string; expiresAt: string; revokedAt: string | null; current: boolean }[]>("/api/v1/auth/sessions")
+}
+
+export function revokeOtherSessions() {
+  return apiSend<{ revoked: boolean }>("/api/v1/auth/sessions/revoke-others", "POST")
+}
+
 export function deactivateMyAccount() {
   return apiSend<{ active: false }>("/api/v1/customers/me/deactivate", "POST")
 }

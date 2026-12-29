@@ -12,9 +12,7 @@ import { useApi } from "@/hooks/use-api"
 import { getRoleCapabilities, updateRoleCapabilities } from "@/lib/api/admin-users"
 import { errorMessage } from "@/lib/api/errors"
 import { CAPABILITY_LABELS, ROLE_LABELS, type Capability } from "@/lib/permissions"
-import type { StaffRole } from "@/lib/role-access"
 
-const ROLES: StaffRole[] = ["front_desk", "groomer", "driver", "manager", "admin"]
 const CAPABILITIES = Object.keys(CAPABILITY_LABELS) as Capability[]
 
 export function RoleMatrix() {
@@ -26,13 +24,14 @@ export function RoleMatrix() {
   )
 }
 
-function MatrixEditor({ initial, onSaved }: { initial: Record<StaffRole, Capability[]>; onSaved: () => void }) {
+function MatrixEditor({ initial, onSaved }: { initial: Record<string, Capability[]>; onSaved: () => void }) {
   const [grid, setGrid] = useState(initial)
   const [pending, setPending] = useState(false)
+  const roles = Object.keys(grid)
 
-  function toggle(role: StaffRole, capability: Capability) {
+  function toggle(role: string, capability: Capability) {
     setGrid((current) => {
-      const list = current[role]
+      const list = current[role] ?? []
       return {
         ...current,
         [role]: list.includes(capability) ? list.filter((item) => item !== capability) : [...list, capability],
@@ -56,7 +55,7 @@ function MatrixEditor({ initial, onSaved }: { initial: Record<StaffRole, Capabil
   return (
     <AdminSection
       title="Role capabilities"
-      description="What each role can do across the back office."
+      description="What each role can do across the back office. The API rejects unknown roles and capabilities."
       contentClassName="px-0"
       footer={
         <Button disabled={pending} onClick={() => void save()}>
@@ -68,9 +67,9 @@ function MatrixEditor({ initial, onSaved }: { initial: Record<StaffRole, Capabil
         <TableHeader>
           <TableRow>
             <TableHead className="pl-4">Capability</TableHead>
-            {ROLES.map((role) => (
+            {roles.map((role) => (
               <TableHead key={role} className="text-center">
-                {ROLE_LABELS[role]}
+                {ROLE_LABELS[role] ?? role}
               </TableHead>
             ))}
           </TableRow>
@@ -79,11 +78,11 @@ function MatrixEditor({ initial, onSaved }: { initial: Record<StaffRole, Capabil
           {CAPABILITIES.map((capability) => (
             <TableRow key={capability}>
               <TableCell className="pl-4">{CAPABILITY_LABELS[capability]}</TableCell>
-              {ROLES.map((role) => (
+              {roles.map((role) => (
                 <TableCell key={role} className="text-center">
                   <Checkbox
-                    aria-label={`${ROLE_LABELS[role]}: ${CAPABILITY_LABELS[capability]}`}
-                    checked={grid[role].includes(capability)}
+                    aria-label={`${ROLE_LABELS[role] ?? role}: ${CAPABILITY_LABELS[capability]}`}
+                    checked={(grid[role] ?? []).includes(capability)}
                     onCheckedChange={() => toggle(role, capability)}
                   />
                 </TableCell>

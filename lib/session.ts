@@ -39,22 +39,12 @@ export function writeSession(session: Session | null) {
 }
 
 export function readTokens(): AuthTokens | null {
-  if (typeof window === "undefined") return null
-  const raw = window.localStorage.getItem(TOKEN_KEY)
-  if (!raw) return null
-  try {
-    return JSON.parse(raw) as AuthTokens
-  } catch {
-    window.localStorage.removeItem(TOKEN_KEY)
-    return null
-  }
+  return null
 }
 
-export function writeTokens(tokens: AuthTokens | null) {
+export function writeTokens(_tokens: AuthTokens | null) {
   if (typeof window === "undefined") return
-  // Access and refresh tokens are stored in httpOnly cookies set by the API.
   window.localStorage.removeItem(TOKEN_KEY)
-  void tokens
 }
 
 export function subscribeSession(listener: () => void) {

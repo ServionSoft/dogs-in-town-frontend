@@ -1,12 +1,20 @@
 import type { ApiResponse } from "@/lib/types"
 
 import { ApiError } from "@/lib/api/client"
-import { readTokens, writeTokens } from "@/lib/session"
 
 const TIMEOUT_MS = 20_000
 
 function apiBase() {
   return process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000"
+}
+
+function readCookie(name: string) {
+  if (typeof document === "undefined") return null
+  for (const part of document.cookie.split(";")) {
+    const [key, ...rest] = part.trim().split("=")
+    if (key === name) return decodeURIComponent(rest.join("="))
+  }
+  return null
 }
 
 async function parseBody<T>(response: Response): Promise<ApiResponse<T>> {
@@ -20,30 +28,36 @@ async function parseBody<T>(response: Response): Promise<ApiResponse<T>> {
   }
 }
 
+async function ensureCsrfToken() {
+  const existing = readCookie("dit.csrf")
+  if (existing) return existing
+  const response = await fetch(`${apiBase()}/api/v1/auth/csrf`, { credentials: "include" })
+  const body = await parseBody<{ csrfToken: string }>(response)
+  if (!body.success) throw new ApiError(body.error.code, body.error.message)
+  return body.data.csrfToken
+}
+
 async function refreshAccessToken() {
-  const tokens = readTokens()
+  const csrf = await ensureCsrfToken()
   const response = await fetch(`${apiBase()}/api/v1/auth/refresh`, {
     method: "POST",
     credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refreshToken: tokens?.refreshToken ?? "" }),
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+    body: JSON.stringify({}),
   })
-  const body = await parseBody<{ accessToken: string; refreshToken: string }>(response)
-  if (!body.success) {
-    writeTokens(null)
-    return null
-  }
-  writeTokens(body.data)
-  return body.data.accessToken
+  const body = await parseBody<{ refreshed: boolean }>(response)
+  return body.success
 }
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}, retry = true, timeoutMs = TIMEOUT_MS): Promise<T> {
-  const tokens = readTokens()
   const headers = new Headers(init.headers)
   if (!headers.has("Content-Type") && !(init.body instanceof FormData)) {
     headers.set("Content-Type", "application/json")
   }
-  if (tokens?.accessToken) headers.set("Authorization", `Bearer ${tokens.accessToken}`)
+  const method = (init.method ?? "GET").toUpperCase()
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+    headers.set("X-CSRF-Token", await ensureCsrfToken())
+  }
   const impersonate = typeof window !== "undefined" ? window.localStorage.getItem("dit.impersonate") : null
   const activeSite = typeof window !== "undefined" ? window.localStorage.getItem("dit.activeSite") : null
   if (impersonate) headers.set("X-Impersonate-Client-Id", impersonate)
@@ -53,9 +67,10 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}, retry 
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const response = await fetch(`${apiBase()}${path}`, { ...init, headers, credentials: "include", signal: controller.signal })
-    if (response.status === 401 && retry) {
-      const next = await refreshAccessToken()
-      if (next) return apiRequest<T>(path, init, false, timeoutMs)
+    const skipRefresh = /^\/api\/v1\/auth\/(login|register|refresh|email-code|password-reset|claim)/.test(path)
+    if (response.status === 401 && retry && !skipRefresh) {
+      const refreshed = await refreshAccessToken()
+      if (refreshed) return apiRequest<T>(path, init, false, timeoutMs)
     }
     if (response.headers.get("content-type")?.includes("text/csv")) {
       if (!response.ok) throw new ApiError("EXPORT_FAILED", "The export could not be created.")

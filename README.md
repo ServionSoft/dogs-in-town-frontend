@@ -22,6 +22,10 @@ Copy values from `.env.example` into `.env.local`. Do not commit `.env` or `.env
 
 The portal calls the Express API. Start that API before using sign-in, catalogue or account pages.
 
+Admin consoles live under `/admin/settings`, `/admin/email`, `/admin/notifications`, `/admin/security`, `/admin/files`, `/admin/jobs` and `/admin/health`. Sign-in uses HttpOnly cookies. Cookie mutations send the CSRF token from `GET /api/v1/auth/csrf`.
+
+Developer routes under `/dev` return 404 in production.
+
 ## Env vars
 
 See `.env.example`:

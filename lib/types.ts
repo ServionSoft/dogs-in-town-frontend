@@ -258,6 +258,7 @@ export type Role =
   | "driver"
   | "manager"
   | "admin"
+  | (string & {})
 
 export type StaffUser = {
   id: Id
@@ -640,27 +641,7 @@ export type SyncEvent = {
   payload: Record<string, unknown>
 }
 
-export type AuditAction =
-  | "login_on_behalf.start"
-  | "login_on_behalf.end"
-  | "booking.confirm"
-  | "booking.cancel"
-  | "payment.charge_balance"
-  | "payment.refund"
-  | "payment.custom_charge"
-  | "wallet.adjust"
-  | "membership.pause_approve"
-  | "membership.pause_decline"
-  | "package.extension_approve"
-  | "package.extension_decline"
-  | "catalogue.update"
-  | "user.role_change"
-  | "sync.retry"
-  | "sync.resolve"
-  | "xero.mapping"
-  | "coupon.create"
-  | "coupon.update"
-  | "coupon.toggle"
+export type AuditAction = string
 
 /** Placeholder chart-of-accounts rows. Real codes wait on the accountant (OD-02). */
 export type XeroMapping = {

@@ -74,7 +74,7 @@ export function LoginAsPanel({ nextPath }: { nextPath: string | null }) {
           <>
             <AccountGroup
               title="Staff"
-              description="Shared shop logins, groomers, driver, site leads and admin."
+              description="Demo staff sign-in is disabled. Use a real staff email and password."
               pendingId={pendingId}
               onSelect={handleSignIn}
               options={staff.map((user) => ({
@@ -88,9 +88,7 @@ export function LoginAsPanel({ nextPath }: { nextPath: string | null }) {
             />
             <AccountGroup
               title="Clients"
-              description={
-                'The first 12 generated clients. "Not claimed" clients exist in Acuity but have no portal password yet; use them to test the claim flow.'
-              }
+              description="Demo client sign-in is disabled. Use a real customer email and password, or the claim flow."
               pendingId={pendingId}
               onSelect={handleSignIn}
               options={clients.map((client) => ({

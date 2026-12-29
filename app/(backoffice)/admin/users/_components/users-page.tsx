@@ -14,60 +14,69 @@ import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useApi } from "@/hooks/use-api"
 import { inviteStaffUser, listStaffUsers, updateStaffUser } from "@/lib/api/admin-users"
+import { createCustomRole, getRoleCatalog, resendStaffInvite } from "@/lib/api/admin-platform"
 import { errorMessage } from "@/lib/api/errors"
 import { listSites } from "@/lib/api/catalogue"
 import { ROLE_LABELS } from "@/lib/permissions"
 import type { Site, StaffUser } from "@/lib/types"
 import { RoleMatrix } from "./role-matrix"
 
-const ROLES = (["front_desk", "groomer", "driver", "manager", "admin"] as const).map((role) => ({
-  value: role,
-  label: ROLE_LABELS[role],
-}))
+type RoleOption = { value: string; label: string }
 
 export function UsersPage() {
-  const users = useApi("admin-users", listStaffUsers)
+  const [query, setQuery] = useState("")
+  const users = useApi(`admin-users:${query}`, () => listStaffUsers(query || undefined))
   const sites = useApi("admin-user-sites", listSites)
+  const catalog = useApi("admin-role-catalog", getRoleCatalog)
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Users" description="Invite, role, site access and deactivate. A new staff member can sign in after they accept the invite." />
+      <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search staff by name, email or role" aria-label="Search staff" />
       <QueryState data={sites.data} loading={sites.loading} error={sites.error} onRetry={sites.reload}>
         {(siteRows) => (
-          <>
-            <Invite sites={siteRows} onSaved={users.reload} />
-            <QueryState data={users.data} loading={users.loading} error={users.error} onRetry={users.reload}>
-              {(rows) => (
-                <AdminSection title="Team" description={`${rows.filter((user) => user.active).length} active of ${rows.length}`} contentClassName="px-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="pl-4">Person</TableHead>
-                        <TableHead>Role</TableHead>
-                        <TableHead>Sites</TableHead>
-                        <TableHead>Active</TableHead>
-                        <TableHead className="pr-4 text-right">
-                          <span className="sr-only">Save</span>
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {rows.map((user) => (
-                        <UserRow key={user.id} user={user} sites={siteRows} onSaved={users.reload} />
-                      ))}
-                    </TableBody>
-                  </Table>
-                </AdminSection>
-              )}
-            </QueryState>
-            <RoleMatrix />
-          </>
+          <QueryState data={catalog.data} loading={catalog.loading} error={catalog.error} onRetry={catalog.reload}>
+            {(roleCatalog) => {
+              const roles = roleCatalog.roles.map((role) => ({ value: role.slug, label: ROLE_LABELS[role.slug] ?? role.label }))
+              return (
+                <>
+                  <Invite sites={siteRows} roles={roles} onSaved={users.reload} />
+                  <QueryState data={users.data} loading={users.loading} error={users.error} onRetry={users.reload}>
+                    {(rows) => (
+                      <AdminSection title="Team" description={`${rows.filter((user) => user.active).length} active of ${rows.length}`} contentClassName="px-0">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead className="pl-4">Person</TableHead>
+                              <TableHead>Role</TableHead>
+                              <TableHead>Sites</TableHead>
+                              <TableHead>Active</TableHead>
+                              <TableHead className="pr-4 text-right">
+                                <span className="sr-only">Save</span>
+                              </TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {rows.map((user) => (
+                              <UserRow key={user.id} user={user} sites={siteRows} roles={roles} onSaved={users.reload} />
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </AdminSection>
+                    )}
+                  </QueryState>
+                  <CustomRoleForm onSaved={() => { catalog.reload(); users.reload() }} />
+                  <RoleMatrix />
+                </>
+              )
+            }}
+          </QueryState>
         )}
       </QueryState>
     </div>
   )
 }
 
-function Invite({ sites, onSaved }: { sites: Site[]; onSaved: () => void }) {
+function Invite({ sites, roles, onSaved }: { sites: Site[]; roles: RoleOption[]; onSaved: () => void }) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [role, setRole] = useState<StaffUser["role"]>("front_desk")
@@ -111,7 +120,7 @@ function Invite({ sites, onSaved }: { sites: Site[]; onSaved: () => void }) {
           <Input id="invite-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
         </LabelledField>
         <LabelledField id="invite-role" label="Role">
-          <RoleSelect id="invite-role" role={role} onChange={setRole} />
+          <RoleSelect id="invite-role" role={role} roles={roles} onChange={setRole} />
         </LabelledField>
       </div>
       <LabelledField id="invite-sites" label="Site access">
@@ -121,7 +130,45 @@ function Invite({ sites, onSaved }: { sites: Site[]; onSaved: () => void }) {
   )
 }
 
-function UserRow({ user, sites, onSaved }: { user: StaffUser; sites: Site[]; onSaved: () => void }) {
+function CustomRoleForm({ onSaved }: { onSaved: () => void }) {
+  const [slug, setSlug] = useState("")
+  const [label, setLabel] = useState("")
+  const [pending, setPending] = useState(false)
+
+  async function create() {
+    setPending(true)
+    try {
+      await createCustomRole({ slug, label, capabilities: ["bookings.view"] })
+      toast.success("Custom role created")
+      setSlug("")
+      setLabel("")
+      onSaved()
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <AdminSection
+      title="Custom role"
+      description="Creates an extra staff role. Assign capabilities in the matrix below. Protected admin capabilities stay with admin."
+      footer={<Button disabled={pending || slug.length < 3 || label.length < 2} onClick={() => void create()}>Create role</Button>}
+    >
+      <div className="grid gap-4 md:grid-cols-2">
+        <LabelledField id="custom-role-slug" label="Slug">
+          <Input id="custom-role-slug" value={slug} onChange={(event) => setSlug(event.target.value.toLowerCase())} />
+        </LabelledField>
+        <LabelledField id="custom-role-label" label="Label">
+          <Input id="custom-role-label" value={label} onChange={(event) => setLabel(event.target.value)} />
+        </LabelledField>
+      </div>
+    </AdminSection>
+  )
+}
+
+function UserRow({ user, sites, roles, onSaved }: { user: StaffUser; sites: Site[]; roles: RoleOption[]; onSaved: () => void }) {
   const [role, setRole] = useState(user.role)
   const [siteIds, setSiteIds] = useState(user.siteIds)
   const [active, setActive] = useState(user.active)
@@ -147,7 +194,7 @@ function UserRow({ user, sites, onSaved }: { user: StaffUser; sites: Site[]; onS
         <span className="block text-xs text-muted-foreground">{user.email}</span>
       </TableCell>
       <TableCell>
-        <RoleSelect id={`${user.id}-role`} label={`Role for ${user.name}`} role={role} onChange={setRole} />
+        <RoleSelect id={`${user.id}-role`} label={`Role for ${user.name}`} role={role} roles={roles} onChange={setRole} />
       </TableCell>
       <TableCell className="max-w-md whitespace-normal">
         <SiteChecks idPrefix={user.id} sites={sites} siteIds={siteIds} onChange={setSiteIds} />
@@ -156,9 +203,25 @@ function UserRow({ user, sites, onSaved }: { user: StaffUser; sites: Site[]; onS
         <Switch checked={active} onCheckedChange={setActive} aria-label={`${user.name} is active`} />
       </TableCell>
       <TableCell className="pr-4 text-right">
-        <Button size="sm" variant="outline" disabled={pending} onClick={() => void save()}>
-          Save
-        </Button>
+        <div className="flex justify-end gap-2">
+          <Button size="sm" variant="outline" disabled={pending} onClick={() => void save()}>
+            Save
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={pending}
+            onClick={() => {
+              setPending(true)
+              void resendStaffInvite(user.id)
+                .then((result) => toast.success(result.emailQueued ? "Invitation accepted by the mail provider." : `Invite rotated. Email status: ${result.emailStatus}.`))
+                .catch((error) => toast.error(errorMessage(error)))
+                .finally(() => setPending(false))
+            }}
+          >
+            Resend invite
+          </Button>
+        </div>
       </TableCell>
     </TableRow>
   )
@@ -168,17 +231,18 @@ type RoleSelectProps = {
   id: string
   label?: string
   role: StaffUser["role"]
+  roles: RoleOption[]
   onChange: (role: StaffUser["role"]) => void
 }
 
-function RoleSelect({ id, label, role, onChange }: RoleSelectProps) {
+function RoleSelect({ id, label, role, roles, onChange }: RoleSelectProps) {
   return (
-    <Select items={ROLES} value={role} onValueChange={(value) => onChange(ROLES.find((item) => item.value === value)?.value ?? "front_desk")}>
+    <Select items={roles} value={role} onValueChange={(value) => onChange(roles.find((item) => item.value === value)?.value ?? role)}>
       <SelectTrigger id={id} aria-label={label} className="w-44">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {ROLES.map((item) => (
+        {roles.map((item) => (
           <SelectItem key={item.value} value={item.value}>
             {item.label}
           </SelectItem>
