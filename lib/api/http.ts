@@ -87,6 +87,9 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}, retry 
     return body.data
   } catch (error) {
     if (error instanceof ApiError) throw error
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new ApiError("TIMEOUT", "The service took too long to respond. Please try again.")
+    }
     throw new ApiError("NETWORK_ERROR", "The service is temporarily unavailable. Please try again.")
   } finally {
     clearTimeout(timer)
