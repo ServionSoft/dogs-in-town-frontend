@@ -3,6 +3,7 @@ import type { ApiResponse } from "@/lib/types"
 import { ApiError } from "@/lib/api/client"
 
 const TIMEOUT_MS = 20_000
+let csrfTokenMemory: string | null = null
 
 function apiBase() {
   return process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4000"
@@ -29,11 +30,16 @@ async function parseBody<T>(response: Response): Promise<ApiResponse<T>> {
 }
 
 async function ensureCsrfToken() {
+  if (csrfTokenMemory) return csrfTokenMemory
   const existing = readCookie("dit.csrf")
-  if (existing) return existing
+  if (existing) {
+    csrfTokenMemory = existing
+    return existing
+  }
   const response = await fetch(`${apiBase()}/api/v1/auth/csrf`, { credentials: "include" })
   const body = await parseBody<{ csrfToken: string }>(response)
   if (!body.success) throw new ApiError(body.error.code, body.error.message)
+  csrfTokenMemory = body.data.csrfToken
   return body.data.csrfToken
 }
 
